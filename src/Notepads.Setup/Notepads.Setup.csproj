@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Notepads-Setup</AssemblyName>
+    <RootNamespace>Notepads.Setup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Notepads.ico</ApplicationIcon>
+    <Product>Notepads</Product>
+    <Company>rsoyxihnark</Company>
+    <AssemblyTitle>Notepads Setup</AssemblyTitle>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PackageManifest>$(MSBuildThisFileDirectory)..\Notepads\Package.appxmanifest</PackageManifest>
+    <WindowsMetadata>$(MSBuildProgramFiles32)\Windows Kits\10\UnionMetadata\10.0.22621.0\Windows.winmd</WindowsMetadata>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="Windows">
+      <HintPath>$(WindowsMetadata)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(PackageBundle)" LogicalName="Notepads.msixbundle" Condition="'$(PackageBundle)' != ''" />
+    <EmbeddedResource Include="$(PackageCertificate)" LogicalName="Notepads.cer" Condition="'$(PackageCertificate)' != ''" />
+    <EmbeddedResource Include="$(PackageDependencies)x86\*.appx;$(PackageDependencies)x64\*.appx;$(PackageDependencies)arm64\*.appx" LogicalName="Dependencies\$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(FullPath)'))))\%(Filename)%(Extension)" Condition="'$(PackageDependencies)' != ''" />
+  </ItemGroup>
+
+  <Target Name="ReadPackageVersion" BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo">
+    <XmlPeek XmlInputPath="$(PackageManifest)" Query="/m:Package/m:Identity/@Version" Namespaces="&lt;Namespace Prefix='m' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;">
+      <Output TaskParameter="Result" PropertyName="PackageVersion4" />
+    </XmlPeek>
+    <PropertyGroup>
+      <Version>$([System.Version]::Parse('$(PackageVersion4)').ToString(3))</Version>
+      <FileVersion>$(PackageVersion4)</FileVersion>
+      <AssemblyVersion>$(PackageVersion4)</AssemblyVersion>
+      <InformationalVersion>$(Version)</InformationalVersion>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="CheckPackageFiles" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(PackageBundle)' == '' Or !Exists('$(PackageBundle)')" Text="PackageBundle must point to the built Notepads msixbundle." />
+    <Error Condition="'$(PackageCertificate)' == '' Or !Exists('$(PackageCertificate)')" Text="PackageCertificate must point to the .cer the msixbundle is signed with." />
+    <Error Condition="'$(PackageDependencies)' == '' Or !Exists('$(PackageDependencies)')" Text="PackageDependencies must point to the Dependencies folder next to the msixbundle." />
+    <Error Condition="!Exists('$(WindowsMetadata)')" Text="Windows SDK 10.0.22621.0 is required to build Notepads Setup." />
+  </Target>
+
+</Project>

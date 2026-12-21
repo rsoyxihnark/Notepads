@@ -1,0 +1,140 @@
+// See the LICENSE file in the project root for more information.
+
+namespace Notepads.Controls
+{
+    using Windows.UI.Core;
+    using Windows.UI.Xaml;
+    using Windows.UI.Xaml.Input;
+
+    internal class GripperHoverWrapper
+    {
+        private readonly GridSplitter.GridResizeDirection _gridSplitterDirection;
+
+        private CoreCursor _splitterPreviousPointer;
+        private CoreCursor _previousCursor;
+        private GridSplitter.GripperCursorType _gripperCursor;
+        private int _gripperCustomCursorResource;
+        private bool _isDragging;
+        private UIElement _element;
+
+        internal GridSplitter.GripperCursorType GripperCursor
+        {
+            get => _gripperCursor;
+            set => _gripperCursor = value;
+        }
+
+        internal int GripperCustomCursorResource
+        {
+            get => _gripperCustomCursorResource;
+            set => _gripperCustomCursorResource = value;
+        }
+
+        internal GripperHoverWrapper(UIElement element, GridSplitter.GridResizeDirection gridSplitterDirection, GridSplitter.GripperCursorType gripperCursor, int gripperCustomCursorResource)
+        {
+            _gridSplitterDirection = gridSplitterDirection;
+            _gripperCursor = gripperCursor;
+            _gripperCustomCursorResource = gripperCustomCursorResource;
+            _element = element;
+            UnhookEvents();
+            _element.PointerEntered += Element_PointerEntered;
+            _element.PointerExited += Element_PointerExited;
+        }
+
+        internal void UpdateHoverElement(UIElement element)
+        {
+            UnhookEvents();
+            _element = element;
+            _element.PointerEntered += Element_PointerEntered;
+            _element.PointerExited += Element_PointerExited;
+        }
+
+        private void Element_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            if (_isDragging)
+            {
+                _splitterPreviousPointer = _previousCursor;
+            }
+            else
+            {
+                Window.Current.CoreWindow.PointerCursor = _previousCursor;
+            }
+        }
+
+        private void Element_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_isDragging)
+            {
+                _previousCursor = _splitterPreviousPointer = Window.Current.CoreWindow.PointerCursor;
+                UpdateDisplayCursor();
+            }
+
+            else
+            {
+                _previousCursor = _splitterPreviousPointer;
+            }
+        }
+
+        private void UpdateDisplayCursor()
+        {
+            if (_gripperCursor == GridSplitter.GripperCursorType.Default)
+            {
+                if (_gridSplitterDirection == GridSplitter.GridResizeDirection.Columns)
+                {
+                    Window.Current.CoreWindow.PointerCursor = GridSplitter.ColumnsSplitterCursor;
+                }
+                else if (_gridSplitterDirection == GridSplitter.GridResizeDirection.Rows)
+                {
+                    Window.Current.CoreWindow.PointerCursor = GridSplitter.RowSplitterCursor;
+                }
+            }
+            else
+            {
+                var coreCursor = (CoreCursorType)((int)_gripperCursor);
+                if (_gripperCursor == GridSplitter.GripperCursorType.Custom)
+                {
+                    if (_gripperCustomCursorResource > GridSplitter.GripperCustomCursorDefaultResource)
+                    {
+                        Window.Current.CoreWindow.PointerCursor = new CoreCursor(coreCursor, (uint)_gripperCustomCursorResource);
+                    }
+                }
+                else
+                {
+                    Window.Current.CoreWindow.PointerCursor = new CoreCursor(coreCursor, 1);
+                }
+            }
+        }
+
+        internal void SplitterManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e)
+        {
+            if (!(sender is GridSplitter splitter))
+            {
+                return;
+            }
+
+            _splitterPreviousPointer = splitter.PreviousCursor;
+            _isDragging = true;
+        }
+
+        internal void SplitterManipulationCompleted(object sender, ManipulationCompletedRoutedEventArgs e)
+        {
+            if (!(sender is GridSplitter splitter))
+            {
+                return;
+            }
+
+            Window.Current.CoreWindow.PointerCursor = splitter.PreviousCursor = _splitterPreviousPointer;
+            _isDragging = false;
+        }
+
+        internal void UnhookEvents()
+        {
+            if (_element == null)
+            {
+                return;
+            }
+
+            _element.PointerEntered -= Element_PointerEntered;
+            _element.PointerExited -= Element_PointerExited;
+        }
+    }
+}

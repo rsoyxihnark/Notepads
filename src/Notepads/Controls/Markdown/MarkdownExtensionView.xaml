@@ -1,0 +1,75 @@
+﻿<UserControl
+    x:Class="Notepads.Controls.Markdown.MarkdownExtensionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:Notepads.Controls"
+    mc:Ignorable="d"
+    Background="{ThemeResource SystemControlForegroundTransparentBrush}">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeBlockBackground" Color="#FF161B22" />
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeBlockBorderBrush" Color="#FF30363D" />
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeForeground" Color="#FFC9D1D9" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeBackground" Color="#FF2D333B" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeBorderBrush" Color="#FF444C56" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeForeground" Color="#FFFF7B72" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeBlockBackground" Color="#FFF6F8FA" />
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeBlockBorderBrush" Color="#FFD0D7DE" />
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeForeground" Color="#FF24292F" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeBackground" Color="#FFFFEFF2" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeBorderBrush" Color="#FFFFD7DE" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeForeground" Color="#FFCF222E" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeBlockBackground" Color="#FF161B22" />
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeBlockBorderBrush" Color="#FF30363D" />
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeForeground" Color="#FFC9D1D9" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeBackground" Color="#FF2D333B" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeBorderBrush" Color="#FF444C56" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeForeground" Color="#FFFF7B72" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeBlockBackground" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeBlockBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="MarkdownPreviewCodeForeground" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeBackground" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="MarkdownPreviewInlineCodeForeground" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer x:Name="MarkdownScrollViewer"
+                      Margin="0"
+                      Padding="16,12,16,16"
+                      IsTabStop="True"
+                      BorderBrush="Transparent"
+                      BorderThickness="0"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto">
+            <controls:MarkdownTextBlock x:Name="MarkdownTextBlock"
+                                        Margin="0"
+                                        Padding="0"
+                                        Background="Transparent"
+                                        CodeBackground="{ThemeResource MarkdownPreviewCodeBlockBackground}"
+                                        CodeBorderBrush="{ThemeResource MarkdownPreviewCodeBlockBorderBrush}"
+                                        CodeBorderThickness="1"
+                                        CodeForeground="{ThemeResource MarkdownPreviewCodeForeground}"
+                                        InlineCodeBackground="{ThemeResource MarkdownPreviewInlineCodeBackground}"
+                                        InlineCodeBorderBrush="{ThemeResource MarkdownPreviewInlineCodeBorderBrush}"
+                                        InlineCodeBorderThickness="1"
+                                        InlineCodeForeground="{ThemeResource MarkdownPreviewInlineCodeForeground}"
+                                        Header1Foreground="{StaticResource SystemControlForegroundAccentBrush}"
+                                        LinkForeground="{StaticResource SystemControlForegroundAccentBrush}"/>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -1,0 +1,62 @@
+# Changelog
+
+## 2.0.0
+
+- Notepads now installs as its own package, rsoyxihnark.Notepads, published by rsoyxihnark
+- Notepads now installs with Notepads Setup, one file that brings its own certificate and the Windows components Notepads needs
+- Notepads Setup makes right-click Edit on .txt, .bat and .cmd files open Notepads instead of Windows Notepad
+- Double-clicking a .txt, .bat or .cmd file still opens or runs it as it did before Notepads Setup
+- Running Notepads Setup with /uninstall removes Notepads, its right-click Edit and its certificate
+- Files opened from the command line or with right-click Edit can now be read from any folder
+- Removed the original credits and external links from the About page
+- Notepads is now English only, and Language Preferences is gone from Settings
+- Removed all telemetry, so Notepads sends no usage data anywhere
+- Removed Search in web from the right-click menu, along with its Ctrl+E shortcut and the Default Search Engine setting
+- Notepads no longer has permission to use the internet
+- Removed spellchecking, so the editor never underlines misspelled words
+- Removed the Highlight misspelled words setting from the Spelling section of Settings
+- Removed spelling suggestions from the right-click menu
+- Wrap word is now on by default
+- Display line numbers is now off by default
+- Background Tint Opacity now defaults to 25%
+- The accent color now defaults to #D701C8 instead of Use my Windows accent color
+- The Insert key now does nothing alone or with Ctrl, Shift or Alt; use Ctrl+C, Ctrl+V and Ctrl+X to copy, paste and cut
+- Removed right-to-left text direction, so the editor is always left-to-right and Ctrl+L does nothing
+- Exit app when closing last tab is now on by default, so closing the last tab with Ctrl+W closes Notepads
+- Ctrl+R now reloads the open file from disk
+- Removed the 1 MB file size limit, so larger files can be opened
+- Line and column tracking in the status bar is faster in large files
+- The status bar now shows how many words the file has, and how many of them are selected
+- The section list in Settings now always stays open with its titles showing, and its collapse button is gone
+- The Settings panel is wider so the open section list and its content fit side by side
+- The Session Snapshot Settings description in Settings is now shorter and easier to read
+- Notepads now lists .bat and .cmd among the file types it supports
+- Added Change case to the right-click menu, with UPPERCASE, lowercase, Title Case, Sentence case and tOGGLE cASE for selected text
+- Change case is hidden from the right-click menu when no text is selected
+- Change case turns i into İ and I into ı while a Turkish keyboard is active
+- Markdown files (.md, .markdown, .mkd, .mdwn, .mdown, .markdn, .mdtxt) now open in a full-window preview instead of the editor
+- Alt+P or Toggle Preview in the right-click menu switches a Markdown file between the full-window preview and the editor
+- Esc closes the Markdown preview and returns to the editor
+- Removed the side-by-side split between a Markdown file and its preview
+- Markdown files restored from the last session or dragged in from another window also open in the full-window preview
+- The Markdown preview has roomier margins for full-window reading
+- Markdown code blocks now recognize common language names such as cpp, py, cs, js, ts, sh, bash, yml and md for highlighting
+- Markdown code blocks also accept language names written with a language- prefix
+- Code in the Markdown preview now has colors and thin borders that suit the light, dark and high contrast themes
+- The save reminder shown when closing Notepads no longer uses a fixed blue button color
+- Added Korean (Johab) to the encoding list
+- On Korean Windows, Auto Guess Encoding falls back to Korean (Johab) when it cannot tell the encoding
+- Updated DiffPlex from 1.7.2 to 1.9.0
+- Updated Microsoft.Xaml.Behaviors.Uwp.Managed from 2.0.1 to 3.0.1
+- Updated Newtonsoft.Json from 13.0.3 to 13.0.4
+- Updated System.Text.Json from 9.0.2 to 11.0.1
+- Updated UTF.Unknown from 2.5.1 to 2.8.0
+- Updated Win2D.uwp from 1.28.2 to 1.28.3
+- Fixed the Markdown preview staying empty for files that start with two horizontal rules (---)
+- Fixed the Markdown preview crashing on some tables
+- Fixed the YAML header in the Markdown preview taking its border color from tables
+- Fixed the Redo item in the right-click menu showing a wrong shortcut instead of Ctrl+Shift+Z
+- Fixed session snapshot getting stuck for good when it was switched off while a snapshot was being saved
+- Fixed the file path menu in the status bar opening at the file status icon instead of at the path
+- Fixed Find, Replace and Go To opening hidden boxes while a Markdown file shows the full-window preview
+- Fixed Notepads sometimes no longer noticing when an open file was changed outside Notepads

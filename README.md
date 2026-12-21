@@ -1,0 +1,40 @@
+# Notepads
+
+A lightweight, modern text editor for Windows. Maintained by rsoyxihnark.
+
+## Changes in this build
+
+- **Insert key disabled completely**: plain Insert, Ctrl+Insert and Shift+Insert are all ignored, so overtype mode can never be toggled and accidental clipboard actions can't overwrite text. Use Ctrl+C, Ctrl+V and Ctrl+X.
+- **Web search removed**: no "Search in web" menu item, no search engine settings, no search-related shortcuts or assets.
+- **Spellchecking removed**: the "Highlight misspelled words" setting and the spellcheck/proofing context menu integration were removed; the editor never spellchecks.
+- **Fully offline**: telemetry and analytics removed, and the `internetClient` capability was removed from the app manifest.
+- **New defaults**: word wrap ON, line numbers OFF, background tint opacity 25%, accent color `#D701C8`.
+- **Ctrl+W closes the last tab**: closing the last remaining tab exits the app instead of leaving or opening an Untitled tab.
+- **Text direction**: right-to-left text direction removed entirely; the editor is always normal left-to-right text. Ctrl+L does nothing.
+- **Ctrl+R reloads the open file** from disk.
+- **No file size limit**: the 1 MB limit was removed; large files can be opened. Line/column tracking, line-number rendering and line-ending detection use cached offsets so large files stay responsive.
+- **Change case**: right-click selected text and use *Change case* (UPPERCASE, lowercase, Title Case, Sentence case, tOGGLE cASE).
+- **Turkish letters**: with a Turkish keyboard active, *Change case* turns i into İ and I into ı.
+- **Markdown opens in preview**: `.md` files open directly in a full-window rendered preview, with no side-by-side split.
+- **Back to the editor**: press **Alt+P** (or right-click -> *Toggle Preview*) to switch to the plain editor, and press **Alt+P** again to return to the preview.
+- **Markdown preview**: code blocks and inline code use theme-aware colors with borders, and tables render correctly with any line-ending style.
+- **Code highlighting**: fenced code blocks recognize common language aliases (C++, Python, C#, JavaScript, TypeScript, shell, YAML, Markdown) for syntax highlighting.
+- **Encodings**: Korean (Johab, code page 1361) added to the encoding list, with an automatic fallback on Korean Windows when detection fails.
+- **Right-click Edit opens Notepads**: `.txt`, `.bat` and `.cmd` files are recognized as supported editor file types.
+- **Set up by Notepads Setup**: right-click -> *Edit* on a `.txt`, `.bat` or `.cmd` file opens it in Notepads instead of Windows Notepad, and double-click still opens or runs the file normally.
+- **File access**: the app declares `broadFileSystemAccess`, and Notepads Setup turns it on, so command-line and Edit opens can read files from any folder.
+- **Word count**: the status bar shows how many words the file has, and how many of them are selected.
+- **English only**: all translation files and the language selector were removed; the interface is plain English.
+- **Settings navigation always expanded**: the Settings section list is fixed open with titles visible; the collapse toggle was removed.
+- **Clean branding**: copyright headers, credits and external links were removed.
+
+## Install
+
+The release contains one file, `Notepads-Setup-<version>.exe`.
+
+1. Run it and approve the Windows prompt. If SmartScreen stops it, choose *More info*, then *Run anyway*.
+2. Setup trusts the release's own certificate, installs Notepads with the Windows components it needs, turns on its file access and sets up right-click *Edit*.
+
+To remove Notepads together with its right-click *Edit* and its certificate, run `Notepads-Setup-<version>.exe /uninstall`.
+
+The package identity is `rsoyxihnark.Notepads` and it installs as **Notepads**.
