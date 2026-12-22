@@ -22,7 +22,7 @@
 
         private readonly bool _fileExists;
 
-        public FileRenameDialog(string filename, bool fileExists, Action<string> confirmedAction)
+        public FileRenameDialog(string filename, string suggestedFilename, bool fileExists, Action<string> confirmedAction)
         {
             _originalFilename = filename;
             _fileExists = fileExists;
@@ -31,11 +31,11 @@
             _fileNameTextBox = new TextBox
             {
                 Style = (Style)Application.Current.Resources["TransparentTextBoxStyle"],
-                Text = filename,
+                Text = suggestedFilename,
                 IsSpellCheckEnabled = false,
                 AcceptsReturn = false,
                 SelectionStart = 0,
-                SelectionLength = filename.Contains(".") ? filename.LastIndexOf(".", StringComparison.Ordinal) : filename.Length,
+                SelectionLength = suggestedFilename.Contains(".") ? suggestedFilename.LastIndexOf(".", StringComparison.Ordinal) : suggestedFilename.Length,
                 Height = 35,
             };
 
@@ -55,7 +55,7 @@
             Content = contentStack;
             PrimaryButtonText = ResourceLoader.GetString("FileRenameDialog_PrimaryButtonText");
             CloseButtonText = ResourceLoader.GetString("FileRenameDialog_CloseButtonText");
-            IsPrimaryButtonEnabled = false;
+            IsPrimaryButtonEnabled = !string.Equals(filename, suggestedFilename, StringComparison.OrdinalIgnoreCase);
 
             _fileNameTextBox.TextChanging += OnTextChanging;
             _fileNameTextBox.KeyDown += OnKeyDown;

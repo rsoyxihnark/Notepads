@@ -43,6 +43,15 @@ namespace Notepads.Controls
         public static readonly DependencyProperty SetsActionHeaderTemplateProperty =
             DependencyProperty.Register(nameof(SetsActionHeaderTemplate), typeof(DataTemplate), typeof(SetsView), new PropertyMetadata(null, OnLayoutEffectingPropertyChanged));
 
+        public object SetsContentHeader
+        {
+            get => GetValue(SetsContentHeaderProperty);
+            set => SetValue(SetsContentHeaderProperty, value);
+        }
+
+        public static readonly DependencyProperty SetsContentHeaderProperty =
+            DependencyProperty.Register(nameof(SetsContentHeader), typeof(object), typeof(SetsView), new PropertyMetadata(null, OnLayoutEffectingPropertyChanged));
+
         public object SetsPaddingHeader
         {
             get => GetValue(SetsPaddingHeaderProperty);

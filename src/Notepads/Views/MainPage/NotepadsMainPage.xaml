@@ -152,6 +152,11 @@
                                                     <KeyboardAccelerator Key="F" Modifiers="Control,Shift" IsEnabled="False"/>
                                                 </MenuFlyoutItem.KeyboardAccelerators>
                                             </MenuFlyoutItem>
+                                            <MenuFlyoutItem x:Uid="MainMenu_Button_CompareFiles" x:Name="MenuCompareFilesButton">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE89F;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
                                             <MenuFlyoutSeparator x:Name="MenuFullScreenSeparator"/>
                                             <MenuFlyoutItem Text="Enter Full Screen" x:Name="MenuFullScreenButton">
                                                 <MenuFlyoutItem.Icon>
@@ -218,6 +223,56 @@
                                     </Viewbox>
                             </Button>
                         </controls:SetsView.SetsActionHeader>
+
+                        <controls:SetsView.SetsContentHeader>
+                            <StackPanel x:Name="ToolBar"
+                                        Orientation="Horizontal"
+                                        Height="32">
+                                <StackPanel.Resources>
+                                    <SolidColorBrush x:Key="ButtonRevealBackgroundDisabled" Color="Transparent"/>
+                                </StackPanel.Resources>
+
+                                <Button x:Name="SortLinesButton"
+                                        IsTabStop="False"
+                                        AllowFocusOnInteraction="False"
+                                        Height="32"
+                                        Padding="12,0,12,0"
+                                        BorderThickness="0"
+                                        Background="Transparent"
+                                        Style="{ThemeResource ButtonRevealStyle}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <FontIcon FontFamily="Segoe MDL2 Assets"
+                                                  FontSize="14"
+                                                  Glyph="&#xE8CB;" />
+                                        <TextBlock x:Name="SortLinesButtonText"
+                                                   x:Uid="ToolBar_Button_SortLines"
+                                                   Margin="8,0,0,0"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button x:Name="RemoveDuplicateLinesButton"
+                                        IsTabStop="False"
+                                        AllowFocusOnInteraction="False"
+                                        Height="32"
+                                        Padding="12,0,12,0"
+                                        BorderThickness="0"
+                                        Background="Transparent"
+                                        Style="{ThemeResource ButtonRevealStyle}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <FontIcon FontFamily="Segoe MDL2 Assets"
+                                                  FontSize="14"
+                                                  Glyph="&#xE75C;" />
+                                        <TextBlock x:Name="RemoveDuplicateLinesButtonText"
+                                                   x:Uid="ToolBar_Button_RemoveDuplicateLines"
+                                                   Margin="8,0,0,0"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </controls:SetsView.SetsContentHeader>
 
                         <controls:SetsView.SetsPaddingHeader>
                             <Grid x:Name="AppTitleBar" Background="Transparent" Height="32"/>

@@ -148,6 +148,9 @@
     <Compile Include="Commands\KeyboardCommand.cs" />
     <Compile Include="Commands\KeyboardCommandHandler.cs" />
     <Compile Include="Controls\Dialog\AppCloseSaveReminderDialog.cs" />
+    <Compile Include="Controls\Dialog\CompareFilesDialog.cs" />
+    <Compile Include="Controls\Dialog\EncodingLossWarningDialog.cs" />
+    <Compile Include="Controls\Dialog\FileCreateDialog.cs" />
     <Compile Include="Controls\Dialog\SessionCorruptionErrorDialog.cs" />
     <Compile Include="Controls\Dialog\FileRenameDialog.cs" />
     <Compile Include="Controls\Dialog\FileOpenErrorDialog.cs" />
@@ -176,6 +179,7 @@
     <Compile Include="Controls\TextEditor\TextEditorCore.LineHighlighter.cs" />
     <Compile Include="Controls\TextEditor\TextEditorCore.LineNumbers.cs" />
     <Compile Include="Controls\TextEditor\TextEditorCore.MoveText.cs" />
+    <Compile Include="Controls\TextEditor\TextEditorCore.SelectedLines.cs" />
     <Compile Include="Extensions\DispatcherExtensions.cs" />
     <Compile Include="Extensions\ScrollViewerExtensions.cs" />
     <Compile Include="Services\AnalyticsService.cs" />
@@ -216,6 +220,8 @@
     <Compile Include="Core\SessionDataModels\NotepadsSessionData.cs" />
     <Compile Include="Core\SessionManager.cs" />
     <Compile Include="Core\TabContextFlyout.cs" />
+    <Compile Include="Core\TextEditorTransferData.cs" />
+    <Compile Include="Core\TextEditorTransferService.cs" />
     <Compile Include="Controls\FindAndReplace\FindAndReplaceEventArgs.cs" />
     <Compile Include="Core\SessionDataModels\TextEditorSessionData.cs" />
     <Compile Include="Controls\DiffViewer\BrushFactory.cs" />
@@ -233,6 +239,7 @@
     <Compile Include="Services\JumpListService.cs" />
     <Compile Include="Views\MainPage\NotepadsMainPage.IO.cs" />
     <Compile Include="Views\MainPage\NotepadsMainPage.StatusBar.cs" />
+    <Compile Include="Views\MainPage\NotepadsMainPage.ToolBar.cs" />
     <Compile Include="Views\MainPage\NotepadsMainPage.ViewModes.cs" />
     <Compile Include="Services\MRUService.cs" />
     <Compile Include="Utilities\BrushUtility.cs" />
@@ -241,6 +248,10 @@
     <Compile Include="Services\NotificationCenter.cs" />
     <Compile Include="Utilities\DialogManager.cs" />
     <Compile Include="Utilities\FileTypeUtility.cs" />
+    <Compile Include="Utilities\DocumentTitleUtility.cs" />
+    <Compile Include="Utilities\LocalLinkUtility.cs" />
+    <Compile Include="Utilities\NullCharacterUtility.cs" />
+    <Compile Include="Utilities\SelectedLinesUtility.cs" />
     <Compile Include="Extensions\INotepadsExtensionProvider.cs" />
     <Compile Include="Extensions\IContentPreviewExtension.cs" />
     <Compile Include="Controls\Markdown\MarkdownExtensionView.xaml.cs">
@@ -261,6 +272,7 @@
     <Compile Include="Controls\Dialog\NotepadsDialog.cs" />
     <Compile Include="Utilities\SessionUtility.cs" />
     <Compile Include="Models\TextFile.cs" />
+    <Compile Include="Models\FileComparison.cs" />
     <Compile Include="Extensions\StringExtensions.cs" />
     <Compile Include="Utilities\ThreadUtility.cs" />
   </ItemGroup>
@@ -282,6 +294,7 @@
   <ItemGroup>
     <Content Include="Properties\Default.rd.xml" />
     <Content Include="Resource\MiddleClickScrolling-CursorType.res" />
+    <Content Include="Resource\Markdown Document.md" />
     <Content Include="Resource\Text Document.txt" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug' Or '$(Configuration)' == 'Release'">

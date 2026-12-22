@@ -20,7 +20,8 @@ namespace Notepads.Controls.Markdown
             "mumble",
             "ssh",
             "ms-windows-store",
-            "sip"
+            "sip",
+            "file"
         };
 
         private Dictionary<string, LinkReferenceBlock> _references;

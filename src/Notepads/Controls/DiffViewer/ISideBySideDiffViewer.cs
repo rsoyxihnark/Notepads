@@ -4,6 +4,8 @@
 
     public interface ISideBySideDiffViewer
     {
+        void SetTitles(string left, string right);
+
         void RenderDiff(string left, string right, ElementTheme theme);
     }
 }

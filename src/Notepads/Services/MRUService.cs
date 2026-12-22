@@ -2,6 +2,7 @@
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading.Tasks;
     using Windows.Storage;
     using Windows.Storage.AccessCache;
@@ -23,6 +24,19 @@
                     { "Exception", ex.ToString() }
                 });
                 return false;
+            }
+        }
+
+        public static string GetEntriesSignature()
+        {
+            try
+            {
+                return string.Join("|", StorageApplicationPermissions.MostRecentlyUsedList.Entries.Select(entry => entry.Token));
+            }
+            catch (Exception ex)
+            {
+                LoggingService.LogError($"[{nameof(MRUService)}] Failed to read the most recently used list: {ex.Message}");
+                return null;
             }
         }
 

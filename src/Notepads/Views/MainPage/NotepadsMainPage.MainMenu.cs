@@ -14,6 +14,8 @@
 
     public sealed partial class NotepadsMainPage
     {
+        private string _openRecentSignature;
+
         private void InitializeMainMenu()
         {
             MainMenuButton.Click += (sender, args) => FlyoutBase.ShowAttachedFlyout((FrameworkElement)sender);
@@ -26,6 +28,7 @@
             MenuSaveAllButton.Click += async (sender, args) => await SaveAllAsync(NotepadsCore.GetAllTextEditors());
             MenuFindButton.Click += (sender, args) => NotepadsCore.GetSelectedTextEditor()?.ShowFindAndReplaceControl(showReplaceBar: false);
             MenuReplaceButton.Click += (sender, args) => NotepadsCore.GetSelectedTextEditor()?.ShowFindAndReplaceControl(showReplaceBar: true);
+            MenuCompareFilesButton.Click += async (sender, args) => await CompareFilesAsync(NotepadsCore.GetSelectedTextEditor());
             MenuFullScreenButton.Click += (sender, args) => EnterExitFullScreenMode();
             MenuCompactOverlayButton.Click += (sender, args) => EnterExitCompactOverlayMode();
             MenuPrintButton.Click += async (sender, args) => await PrintAsync(NotepadsCore.GetSelectedTextEditor());
@@ -95,6 +98,8 @@
                 }
             }
 
+            MenuCompareFilesButton.IsEnabled = selectedTextEditor != null;
+
             MenuFullScreenButton.Text = _resourceLoader.GetString(
                 ApplicationView.GetForCurrentView().IsFullScreenMode
                     ? "App_ExitFullScreenMode_Text"
@@ -106,8 +111,16 @@
             MenuSaveAllButton.IsEnabled = NotepadsCore.HaveUnsavedTextEditor();
         }
 
+        private async Task RefreshOpenRecentButtonSubItemsAsync()
+        {
+            if (string.Equals(_openRecentSignature, MRUService.GetEntriesSignature())) return;
+            await BuildOpenRecentButtonSubItemsAsync();
+        }
+
         private async Task BuildOpenRecentButtonSubItemsAsync()
         {
+            _openRecentSignature = MRUService.GetEntriesSignature();
+
             var openRecentSubItem = new MenuFlyoutSubItem
             {
                 Text = _resourceLoader.GetString("MainMenu_Button_Open_Recent/Text"),

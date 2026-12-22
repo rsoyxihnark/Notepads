@@ -57,7 +57,10 @@
                 _notepadsCore.TextEditorSaved += OnTextEditorSaved;
                 _notepadsCore.TextEditorMovedToAnotherAppInstance += OnTextEditorMovedToAnotherAppInstance;
                 _notepadsCore.TextEditorRenamed += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) SetupStatusBar(editor); };
-                _notepadsCore.TextEditorSelectionChanged += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) { UpdateLineColumnIndicator(editor); UpdateWordCountIndicator(editor); } };
+                _notepadsCore.TextEditorTitleChanged += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) UpdateApplicationTitle(editor); };
+                _notepadsCore.TextEditorSaveAsRequested += async (sender, editor) => await SaveAsync(editor, saveAs: true);
+                _notepadsCore.TextEditorModeChanged += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) UpdateToolBar(editor); };
+                _notepadsCore.TextEditorSelectionChanged += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) { UpdateLineColumnIndicator(editor); UpdateWordCountIndicator(editor); UpdateToolBar(editor); } };
                 _notepadsCore.TextEditorTextChanging += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) ScheduleWordCountUpdate(); };
                 _notepadsCore.TextEditorFontZoomFactorChanged += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) UpdateFontZoomIndicator(editor); };
                 _notepadsCore.TextEditorEncodingChanged += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) UpdateEncodingIndicator(editor.GetEncoding()); };
@@ -93,6 +96,7 @@
             InitializeStatusBar();
             InitializeControls();
             InitializeMainMenu();
+            InitializeToolBar();
             InitializeKeyboardShortcuts();
 
             AppSettingsService.OnSessionBackupAndRestoreOptionChanged += OnSessionBackupAndRestoreOptionChanged;
@@ -240,8 +244,7 @@
             }
             else if (_appLaunchCmdDir != null)
             {
-                var file = await FileSystemUtility.OpenFileFromCommandLineAsync(_appLaunchCmdDir, _appLaunchCmdArgs);
-                if (file != null && await OpenFileAsync(file))
+                if (await OpenFileFromCommandLineAsync(_appLaunchCmdDir, _appLaunchCmdArgs))
                 {
                     loadedCount++;
                 }
@@ -251,8 +254,9 @@
             else if (_appLaunchUri != null)
             {
                 var operation = NotepadsProtocolService.GetOperationProtocol(_appLaunchUri, out var context);
-                if (operation == NotepadsOperationProtocol.OpenNewInstance || operation == NotepadsOperationProtocol.Unrecognized)
+                if (operation == NotepadsOperationProtocol.OpenTabInNewInstance && await NotepadsCore.OpenTransferredTextEditorAsync(context))
                 {
+                    loadedCount++;
                 }
                 _appLaunchUri = null;
             }
@@ -322,6 +326,7 @@
                 {
                     SessionManager.StartSessionBackup();
                 }
+                _ = RefreshOpenRecentButtonSubItemsAsync();
             }
         }
 
@@ -449,7 +454,7 @@
         {
             if (!App.IsGameBarWidget)
             {
-                ApplicationView.GetForCurrentView().Title = activeTextEditor.EditingFileName ?? activeTextEditor.FileNamePlaceholder;
+                ApplicationView.GetForCurrentView().Title = activeTextEditor.DisplayName;
             }
         }
 
@@ -462,6 +467,7 @@
             if (NotepadsCore.GetSelectedTextEditor() == textEditor)
             {
                 SetupStatusBar(textEditor);
+                UpdateToolBar(textEditor);
                 NotepadsCore.FocusOnSelectedTextEditor();
             }
         }
@@ -537,7 +543,7 @@
             }
             else
             {
-                var file = textEditor.EditingFilePath ?? textEditor.FileNamePlaceholder;
+                var file = textEditor.EditingFilePath ?? textEditor.DisplayName;
 
                 var setCloseSaveReminderDialog = new SetCloseSaveReminderDialog(file,
                     saveAction: async () =>

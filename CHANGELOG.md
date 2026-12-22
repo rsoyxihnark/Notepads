@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.1.0
+
+- Added a toolbar under the tabs with Sort A-Z and Remove duplicate lines, both working only on the lines you select
+- Sort A-Z puts the selected lines in alphabetical order and leaves every other line where it is
+- Remove duplicate lines keeps the first copy of each repeated line in the selection and tells you how many it removed
+- Added Compare Files to the main menu, which shows two files side by side with their differences marked
+- Dragging a tab out of the window now opens it in a new window, unsaved text included
+- Dropping a tab on the desktop or a folder now opens it in a new window instead of copying its file there
+- Added Save As to the right-click menu of a tab
+- Opening a file that doesn't exist from the command line now offers to create it
+- The Markdown preview now shows images stored on your PC and opens links to local files
+- A new tab is now named after its first line, and Save and Rename suggest that name
+- Added Markdown Document to the New menu in File Explorer
+- Notepads now warns you before saving a file whose encoding can't hold every character, and offers to save it as UTF-8
+- Fixed the text after a null character being lost when a file was opened and saved
+- Fixed a tab and its unsaved text missing after a restart when its backup failed
+- Fixed unsaved text coming back after a restart with question marks for characters its encoding can't hold
+- Fixed the date and time being added to files whose first line only starts with .LOG
+- Fixed Open Recent not listing files opened in another Notepads window
+
 ## 2.0.0
 
 - Notepads now installs as its own package, rsoyxihnark.Notepads, published by rsoyxihnark

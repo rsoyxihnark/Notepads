@@ -20,6 +20,8 @@
         event EventHandler<ITextEditor> TextEditorClosing;
         event EventHandler<ITextEditor> TextEditorReloadFileRequested;
         event EventHandler<ITextEditor> TextEditorRenamed;
+        event EventHandler<ITextEditor> TextEditorTitleChanged;
+        event EventHandler<ITextEditor> TextEditorSaveAsRequested;
         event EventHandler<ITextEditor> TextEditorSelectionChanged;
         event EventHandler<ITextEditor> TextEditorFontZoomFactorChanged;
         event EventHandler<ITextEditor> TextEditorEncodingChanged;
@@ -47,6 +49,10 @@
         void OpenTextEditor(ITextEditor editor, int atIndex = -1);
 
         void OpenTextEditors(ITextEditor[] editors, Guid? selectedEditorId = null);
+
+        Task<bool> OpenTransferredTextEditorAsync(string transferId);
+
+        void RequestSaveAs(ITextEditor textEditor);
 
         Task SaveContentToFileAndUpdateEditorStateAsync(ITextEditor textEditor, StorageFile file);
 

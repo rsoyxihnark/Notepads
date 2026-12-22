@@ -17,6 +17,7 @@
     using Windows.ApplicationModel.Resources;
     using Windows.Foundation.Collections;
     using Windows.Storage;
+    using Windows.System;
     using Windows.UI;
     using Windows.UI.Core;
     using Windows.UI.Xaml;
@@ -32,6 +33,8 @@
         public event EventHandler<ITextEditor> TextEditorFileModificationStateChanged;
         public event EventHandler<ITextEditor> TextEditorSaved;
         public event EventHandler<ITextEditor> TextEditorRenamed;
+        public event EventHandler<ITextEditor> TextEditorTitleChanged;
+        public event EventHandler<ITextEditor> TextEditorSaveAsRequested;
         public event EventHandler<ITextEditor> TextEditorClosing;
         public event EventHandler<ITextEditor> TextEditorReloadFileRequested;
         public event EventHandler<ITextEditor> TextEditorSelectionChanged;
@@ -53,6 +56,8 @@
 
         private ITextEditor[] _allTextEditors;
 
+        private ITextEditor _textEditorMovingToNewInstance;
+
         private readonly ResourceLoader _resourceLoader = ResourceLoader.GetForCurrentView();
 
         private readonly CoreDispatcher _dispatcher;
@@ -64,6 +69,7 @@
         private const string NotepadsTextEditorLastSavedContent = "NotepadsTextEditorLastSavedContent";
         private const string NotepadsTextEditorPendingContent = "NotepadsTextEditorPendingContent";
         private const string NotepadsTextEditorEditingFilePath = "NotepadsTextEditorEditingFilePath";
+        private const string NotepadsTextEditorEditingFileToken = "NotepadsTextEditorEditingFileToken";
 
         public NotepadsCore(SetsView sets,
             INotepadsExtensionProvider extensionProvider,
@@ -259,7 +265,7 @@
 
         public bool TryGetSharingContent(ITextEditor textEditor, out string title, out string content)
         {
-            title = textEditor.EditingFileName ?? textEditor.FileNamePlaceholder;
+            title = textEditor.DisplayName;
             content = textEditor.GetContentForSharing();
             return !string.IsNullOrEmpty(content);
         }
@@ -418,7 +424,7 @@
 
             var textEditorSetsViewItem = new SetsViewItem
             {
-                Header = textEditor.EditingFileName ?? textEditor.FileNamePlaceholder,
+                Header = textEditor.DisplayName,
                 Content = textEditor,
                 SelectionIndicatorForeground = new SolidColorBrush(ThemeSettingsService.AppAccentColor),
                 Icon = modifierIcon
@@ -478,12 +484,25 @@
             var item = GetTextEditorSetsViewItem(textEditor);
             if (item != null)
             {
-                if (textEditor.EditingFileName != null)
-                {
-                    item.Header = textEditor.EditingFileName;
-                }
+                item.Header = textEditor.DisplayName;
                 item.Icon.Visibility = Visibility.Collapsed;
             }
+        }
+
+        private void UpdateTextEditorSetTitle(ITextEditor textEditor)
+        {
+            if (textEditor.EditingFile != null) return;
+            var item = GetTextEditorSetsViewItem(textEditor);
+            if (item == null) return;
+            var title = textEditor.DisplayName;
+            if (string.Equals(item.Header as string, title, StringComparison.Ordinal)) return;
+            item.Header = title;
+            TextEditorTitleChanged?.Invoke(this, textEditor);
+        }
+
+        public void RequestSaveAs(ITextEditor textEditor)
+        {
+            TextEditorSaveAsRequested?.Invoke(this, textEditor);
         }
 
         private void SetsView_OnSelectionChanged(object sender, RoutedEventArgs e)
@@ -518,6 +537,7 @@
         private void TextEditor_Loaded(object sender, RoutedEventArgs e)
         {
             if (!(sender is ITextEditor textEditor)) return;
+            UpdateTextEditorSetTitle(textEditor);
             TextEditorLoaded?.Invoke(this, textEditor);
         }
 
@@ -536,6 +556,7 @@
         private void TextEditor_OnTextChanging(object sender, EventArgs e)
         {
             if (!(sender is ITextEditor textEditor)) return;
+            UpdateTextEditorSetTitle(textEditor);
             TextEditorTextChanging?.Invoke(this, textEditor);
         }
 
@@ -588,7 +609,7 @@
             if (!(sender is ITextEditor textEditor)) return;
             var item = GetTextEditorSetsViewItem(textEditor);
             if (item == null) return;
-            item.Header = textEditor.EditingFileName ?? textEditor.FileNamePlaceholder;
+            item.Header = textEditor.DisplayName;
             TextEditorRenamed?.Invoke(this, textEditor);
         }
 
@@ -666,8 +687,8 @@
             {
                 var data = JsonSerializer.Serialize(editor.GetTextEditorStateMetaData());
 
-                var lastSavedText = editor.LastSavedSnapshot.Content;
-                var pendingText = editor.GetText();
+                var lastSavedText = editor.RestoreNullCharacters(editor.LastSavedSnapshot.Content);
+                var pendingText = editor.RestoreNullCharacters(editor.GetText());
 
                 args.Data.Properties.Add(NotepadsTextEditorLastSavedContent, lastSavedText);
 
@@ -678,9 +699,8 @@
 
                 if (editor.EditingFile != null)
                 {
-                    args.Data.Properties.FileTypes.Add(StandardDataFormats.StorageItems);
                     args.Data.Properties.Add(NotepadsTextEditorEditingFilePath, editor.EditingFilePath);
-                    args.Data.SetStorageItems(new List<IStorageItem>() { editor.EditingFile }, readOnly: false);
+                    args.Data.Properties.Add(NotepadsTextEditorEditingFileToken, TextEditorTransferService.GrantFileAccess(editor));
                 }
 
                 args.Data.Properties.Add(NotepadsTextEditorMetaData, data);
@@ -724,8 +744,9 @@
 
                 TextEditorStateMetaData metaData = JsonSerializer.Deserialize<TextEditorStateMetaData>(data);
 
-                if (args.DataView.Properties.TryGetValue(NotepadsTextEditorEditingFilePath,
-                        out object editingFilePathObj) && editingFilePathObj is string editingFilePath)
+                args.DataView.Properties.TryGetValue(NotepadsTextEditorEditingFilePath, out object editingFilePathObj);
+
+                if (editingFilePathObj is string editingFilePath)
                 {
                     var editor = GetTextEditor(editingFilePath);
                     if (editor != null)
@@ -738,16 +759,14 @@
 
                 StorageFile editingFile = null;
 
-                if (metaData.HasEditingFile && args.DataView.Contains(StandardDataFormats.StorageItems))
+                if (metaData.HasEditingFile)
                 {
-                    var storageItems = await args.DataView.GetStorageItemsAsync();
-                    if (storageItems.Count == 1 && storageItems[0] is StorageFile file)
+                    args.DataView.Properties.TryGetValue(NotepadsTextEditorEditingFileToken, out object editingFileTokenObj);
+                    editingFile = await TextEditorTransferService.GetFileAsync(editingFileTokenObj as string, editingFilePathObj as string);
+
+                    if (editingFile == null)
                     {
-                        editingFile = file;
-                    }
-                    else
-                    {
-                        throw new Exception("Failed to read storage file from dropped set: Expecting only one storage file.");
+                        throw new Exception("Failed to drop editor set: The file of the dropped set cannot be opened.");
                     }
                 }
 
@@ -787,24 +806,7 @@
 
                 var atIndex = index == -1 ? sets.Items.Count : index;
 
-                var textFile = new TextFile(lastSavedText,
-                    EncodingUtility.GetEncodingByName(metaData.LastSavedEncoding),
-                    LineEndingUtility.GetLineEndingByName(metaData.LastSavedLineEnding),
-                    metaData.DateModifiedFileTime);
-
-                var newEditor = CreateTextEditor(Guid.NewGuid(), textFile, editingFile, metaData.FileNamePlaceholder, metaData.IsModified);
-                OpenTextEditor(newEditor, atIndex);
-                newEditor.ResetEditorState(metaData, pendingText);
-
-                if (metaData.IsContentPreviewPanelOpened)
-                {
-                    newEditor.OpenContentPreview();
-                }
-
-                if (metaData.IsInDiffPreviewMode)
-                {
-                    newEditor.OpenSideBySideDiffViewer();
-                }
+                OpenMovedTextEditor(metaData, lastSavedText, pendingText, editingFile, atIndex);
 
                 deferral.Complete();
                 AnalyticsService.TrackEvent("OnSetDropped");
@@ -816,11 +818,41 @@
             }
         }
 
+        private void OpenMovedTextEditor(TextEditorStateMetaData metaData, string lastSavedText, string pendingText, StorageFile editingFile, int atIndex)
+        {
+            var textFile = new TextFile(lastSavedText,
+                EncodingUtility.GetEncodingByName(metaData.LastSavedEncoding),
+                LineEndingUtility.GetLineEndingByName(metaData.LastSavedLineEnding),
+                metaData.DateModifiedFileTime);
+
+            var newEditor = CreateTextEditor(Guid.NewGuid(), textFile, editingFile, metaData.FileNamePlaceholder, metaData.IsModified);
+            OpenTextEditor(newEditor, atIndex);
+            newEditor.ResetEditorState(metaData, pendingText);
+            UpdateTextEditorSetTitle(newEditor);
+
+            if (metaData.IsContentPreviewPanelOpened)
+            {
+                newEditor.OpenContentPreview();
+            }
+
+            if (metaData.IsInDiffPreviewMode)
+            {
+                newEditor.OpenSideBySideDiffViewer();
+            }
+        }
+
         private void Sets_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)
         {
+            var editor = args.Items.FirstOrDefault() as ITextEditor;
+
+            if (editor != null && editor != _textEditorMovingToNewInstance)
+            {
+                TextEditorTransferService.RevokeFileAccess(editor);
+            }
+
             if (ApplicationSettingsStore.Read(SetDragAndDropActionStatus) is string setDragAndDropActionStatus && setDragAndDropActionStatus == "Handled")
             {
-                if (args.Items.FirstOrDefault() is ITextEditor editor)
+                if (editor != null)
                 {
                     TextEditorMovedToAnotherAppInstance?.Invoke(this, editor);
                 }
@@ -838,6 +870,86 @@
                     DeleteTextEditor(textEditor);
                     await NotepadsProtocolService.LaunchProtocolAsync(NotepadsOperationProtocol.OpenNewInstance);
                 }
+                else if (_textEditorMovingToNewInstance == null && IsPointerOutsideWindow())
+                {
+                    _textEditorMovingToNewInstance = textEditor;
+
+                    try
+                    {
+                        await MoveTextEditorToNewInstanceAsync(textEditor);
+                    }
+                    catch (Exception ex)
+                    {
+                        LoggingService.LogError($"[{nameof(NotepadsCore)}] Failed to move editor to a new window: {ex}");
+                    }
+                    finally
+                    {
+                        _textEditorMovingToNewInstance = null;
+                        TextEditorTransferService.RevokeFileAccess(textEditor);
+                    }
+                }
+            }
+        }
+
+        private static bool IsPointerOutsideWindow()
+        {
+            var window = Window.Current.CoreWindow;
+            return !window.GetAsyncKeyState(VirtualKey.Escape).HasFlag(CoreVirtualKeyStates.Down) &&
+                   !window.Bounds.Contains(window.PointerPosition);
+        }
+
+        private async Task MoveTextEditorToNewInstanceAsync(ITextEditor textEditor)
+        {
+            var lastSavedText = textEditor.RestoreNullCharacters(textEditor.LastSavedSnapshot.Content);
+            var pendingText = textEditor.RestoreNullCharacters(textEditor.GetText());
+
+            var transferId = await TextEditorTransferService.CreateTransferAsync(new TextEditorTransferData
+            {
+                StateMetaData = textEditor.GetTextEditorStateMetaData(),
+                LastSavedText = lastSavedText,
+                PendingText = string.Equals(lastSavedText, pendingText) ? null : pendingText,
+                EditingFilePath = textEditor.EditingFilePath,
+                EditingFileToken = textEditor.EditingFile == null ? null : TextEditorTransferService.GrantFileAccess(textEditor)
+            });
+
+            if (!await NotepadsProtocolService.LaunchProtocolAsync(NotepadsOperationProtocol.OpenTabInNewInstance, transferId))
+            {
+                await TextEditorTransferService.TryEndTransferAsync(transferId);
+                return;
+            }
+
+            if (!await TextEditorTransferService.WaitUntilReceivedAsync(transferId)) return;
+
+            if (GetAllTextEditors().Contains(textEditor) &&
+                string.Equals(pendingText, textEditor.RestoreNullCharacters(textEditor.GetText())))
+            {
+                TextEditorMovedToAnotherAppInstance?.Invoke(this, textEditor);
+            }
+        }
+
+        public async Task<bool> OpenTransferredTextEditorAsync(string transferId)
+        {
+            try
+            {
+                var transferData = await TextEditorTransferService.ReadTransferAsync(transferId);
+                if (transferData == null) return false;
+
+                StorageFile editingFile = null;
+
+                if (transferData.StateMetaData.HasEditingFile)
+                {
+                    editingFile = await TextEditorTransferService.GetFileAsync(transferData.EditingFileToken, transferData.EditingFilePath);
+                    if (editingFile == null) return false;
+                }
+
+                OpenMovedTextEditor(transferData.StateMetaData, transferData.LastSavedText, transferData.PendingText, editingFile, GetNumberOfOpenedTextEditors());
+                await TextEditorTransferService.TryEndTransferAsync(transferId);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LoggingService.LogError($"[{nameof(NotepadsCore)}] Failed to open the editor moved from another window: {ex}");
+                return false;
             }
         }
 

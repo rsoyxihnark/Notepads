@@ -21,6 +21,7 @@
                     TitleBarReservedArea.Width = TitleBarReservedAreaCompactOverlayWidth;
                     ExitCompactOverlayButton.Visibility = Visibility.Visible;
                     MainMenuButton.Visibility = Visibility.Collapsed;
+                    ToolBar.Visibility = Visibility.Collapsed;
                     if (AppSettingsService.ShowStatusBar) ShowHideStatusBar(false);
                 }
             }
@@ -31,6 +32,7 @@
                     TitleBarReservedArea.Width = TitleBarReservedAreaDefaultWidth;
                     ExitCompactOverlayButton.Visibility = Visibility.Collapsed;
                     MainMenuButton.Visibility = Visibility.Visible;
+                    ToolBar.Visibility = Visibility.Visible;
                     if (AppSettingsService.ShowStatusBar) ShowHideStatusBar(true);
                 }
             }

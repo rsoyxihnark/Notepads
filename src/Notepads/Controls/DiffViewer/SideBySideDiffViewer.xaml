@@ -50,9 +50,12 @@
             </Grid.RowDefinitions>
 
             <Grid Row="0" Background="{ThemeResource HeaderBackgroundThemeBrush}">
-                <TextBlock Grid.Row="0"
+                <TextBlock x:Name="LeftTitle"
+                           Grid.Row="0"
                            x:Uid="DiffViewer_Header_OldTextTittle"
                            FontStyle="Italic"
+                           Margin="40,0,40,0"
+                           TextTrimming="CharacterEllipsis"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center">
                 </TextBlock>
@@ -94,9 +97,12 @@
             </Grid.RowDefinitions>
 
             <Grid Row="0" Background="{ThemeResource HeaderBackgroundThemeBrush}">
-                <TextBlock Grid.Row="0"
+                <TextBlock x:Name="RightTitle"
+                           Grid.Row="0"
                            x:Uid="DiffViewer_Header_NewTextTittle"
                            FontStyle="Italic"
+                           Margin="8,0,8,0"
+                           TextTrimming="CharacterEllipsis"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center">
                 </TextBlock>

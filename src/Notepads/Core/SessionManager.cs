@@ -31,6 +31,9 @@
         private readonly INotepadsCore _notepadsCore;
         private readonly SemaphoreSlim _semaphoreSlim;
         private readonly ConcurrentDictionary<Guid, TextEditorSessionDataV1> _sessionDataCache;
+        private readonly ConcurrentDictionary<Guid, int> _changeCounts;
+        private readonly Dictionary<Guid, TextEditorSessionDataV1> _lastSavedSessionData;
+        private readonly List<TextEditorSessionDataV1> _unrecoveredSessionData;
         private string _lastSessionJsonStr;
         private bool _loaded;
         private Timer _timer;
@@ -45,6 +48,9 @@
             _sessionMetaDataFileName = sessionMetaDataFileName;
             _semaphoreSlim = new SemaphoreSlim(1, 1);
             _sessionDataCache = new ConcurrentDictionary<Guid, TextEditorSessionDataV1>();
+            _changeCounts = new ConcurrentDictionary<Guid, int>();
+            _lastSavedSessionData = new Dictionary<Guid, TextEditorSessionDataV1>();
+            _unrecoveredSessionData = new List<TextEditorSessionDataV1>();
             _loaded = false;
 
             foreach (var editor in _notepadsCore.GetAllTextEditors())
@@ -108,6 +114,12 @@
                 {
                     LoggingService.LogError($"[{nameof(SessionManager)}] Failed to recover TextEditor: {ex.Message}");
                     AnalyticsService.TrackEvent("SessionManager_FailedToRecoverTextEditor", new Dictionary<string, string>() { { "Exception", ex.Message } });
+
+                    if (await HasBackupFileAsync(textEditorData))
+                    {
+                        _unrecoveredSessionData.Add(textEditorData);
+                    }
+
                     continue;
                 }
 
@@ -115,6 +127,7 @@
                 {
                     recoveredEditor.Add(textEditor);
                     _sessionDataCache.TryAdd(textEditor.Id, textEditorData);
+                    _lastSavedSessionData[textEditor.Id] = textEditorData;
                 }
             }
 
@@ -164,21 +177,29 @@
 
             await _semaphoreSlim.WaitAsync();
 
-            if (!IsBackupEnabled)
+            try
+            {
+                if (IsBackupEnabled)
+                {
+                    await SaveSessionInternalAsync(actionAfterSaving);
+                }
+            }
+            finally
             {
                 _semaphoreSlim.Release();
-                return;
             }
+        }
 
+        private async Task SaveSessionInternalAsync(Action actionAfterSaving)
+        {
             Stopwatch stopwatch = Stopwatch.StartNew();
 
             ITextEditor[] textEditors = _notepadsCore.GetAllTextEditors();
 
-            if (textEditors == null || textEditors.Length == 0)
+            if ((textEditors == null || textEditors.Length == 0) && _unrecoveredSessionData.Count == 0)
             {
                 await ClearSessionDataAsync();
                 actionAfterSaving?.Invoke();
-                _semaphoreSlim.Release();
                 return;
             }
 
@@ -186,27 +207,34 @@
 
             NotepadsSessionDataV1 sessionData = new NotepadsSessionDataV1();
 
-            foreach (ITextEditor textEditor in textEditors)
+            foreach (ITextEditor textEditor in textEditors ?? Array.Empty<ITextEditor>())
             {
+                TextEditorSessionDataV1 textEditorSessionData = null;
+
                 try
                 {
-                    var textEditorSessionData = await GetTextEditorSessionDataAsync(textEditor);
-
-                    if (textEditorSessionData == null) continue;
-
-                    sessionData.TextEditors.Add(textEditorSessionData);
-
-                    if (textEditor == selectedTextEditor)
-                    {
-                        sessionData.SelectedTextEditor = textEditor.Id;
-                    }
+                    textEditorSessionData = await GetTextEditorSessionDataAsync(textEditor);
                 }
                 catch (Exception ex)
                 {
                     LoggingService.LogError($"[{nameof(SessionManager)}] Failed to build TextEditor session data: {ex}");
                     AnalyticsService.TrackEvent("SessionManager_FailedToBuildTextEditorSessionData", new Dictionary<string, string>() { { "Exception", ex.Message } });
                 }
+
+                if (textEditorSessionData == null && !_lastSavedSessionData.TryGetValue(textEditor.Id, out textEditorSessionData))
+                {
+                    continue;
+                }
+
+                sessionData.TextEditors.Add(textEditorSessionData);
+
+                if (textEditor == selectedTextEditor)
+                {
+                    sessionData.SelectedTextEditor = textEditor.Id;
+                }
             }
+
+            sessionData.TextEditors.AddRange(_unrecoveredSessionData);
 
             sessionData.TabScrollViewerHorizontalOffset =
                 _notepadsCore.GetTabScrollViewerHorizontalOffset();
@@ -229,12 +257,18 @@
                 LoggingService.LogError($"[{nameof(SessionManager)}] Failed to save session metadata: {ex.Message}");
                 AnalyticsService.TrackEvent("SessionManager_FailedToSaveSessionMetaData", new Dictionary<string, string>() { { "Exception", ex.Message } });
                 actionAfterSaving?.Invoke();
-                _semaphoreSlim.Release();
                 return;
             }
 
             if (sessionDataSaved)
             {
+                _lastSavedSessionData.Clear();
+
+                foreach (var textEditorSessionData in sessionData.TextEditors)
+                {
+                    _lastSavedSessionData[textEditorSessionData.Id] = textEditorSessionData;
+                }
+
                 try
                 {
                     await DeleteOrphanedBackupFilesAsync(sessionData);
@@ -264,7 +298,6 @@
             }
 
             actionAfterSaving?.Invoke();
-            _semaphoreSlim.Release();
         }
 
         private async Task<TextEditorSessionDataV1> GetTextEditorSessionDataAsync(ITextEditor textEditor)
@@ -275,6 +308,8 @@
             }
             else
             {
+                _changeCounts.TryGetValue(textEditor.Id, out var changeCount);
+
                 textEditorSessionData = await BuildTextEditorSessionDataAsync(textEditor);
 
                 if (textEditorSessionData == null)
@@ -283,6 +318,11 @@
                 }
 
                 _sessionDataCache.TryAdd(textEditor.Id, textEditorSessionData);
+
+                if (_changeCounts.TryGetValue(textEditor.Id, out var latestChangeCount) && latestChangeCount != changeCount)
+                {
+                    _sessionDataCache.TryRemove(textEditor.Id, out _);
+                }
             }
 
             return textEditorSessionData;
@@ -310,10 +350,10 @@
                 {
                     var lastSavedBackupFile = await SessionUtility.CreateNewFileInBackupFolderAsync(
                         ToToken(textEditor.Id) + "-LastSaved",
-                        CreationCollisionOption.ReplaceExisting,
+                        CreationCollisionOption.GenerateUniqueName,
                         _backupFolderName);
 
-                    if (!await BackupTextAsync(textEditor.LastSavedSnapshot.Content,
+                    if (!await BackupTextAsync(textEditor.RestoreNullCharacters(textEditor.LastSavedSnapshot.Content),
                         textEditor.LastSavedSnapshot.Encoding,
                         textEditor.LastSavedSnapshot.LineEnding,
                         lastSavedBackupFile))
@@ -329,10 +369,10 @@
                 {
                     var pendingBackupFile = await SessionUtility.CreateNewFileInBackupFolderAsync(
                         ToToken(textEditor.Id) + "-Pending",
-                        CreationCollisionOption.ReplaceExisting,
+                        CreationCollisionOption.GenerateUniqueName,
                         _backupFolderName);
 
-                    if (!await BackupTextAsync(textEditor.GetText(),
+                    if (!await BackupTextAsync(textEditor.RestoreNullCharacters(textEditor.GetText()),
                         textEditor.LastSavedSnapshot.Encoding,
                         textEditor.LastSavedSnapshot.LineEnding,
                         pendingBackupFile))
@@ -482,6 +522,11 @@
         {
             try
             {
+                if (!EncodingUtility.CanHoldText(encoding, text, out _))
+                {
+                    encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+                }
+
                 await FileSystemUtility.WriteTextToFileAsync(file, LineEndingUtility.ApplyLineEnding(text, lineEnding), encoding);
                 return true;
             }
@@ -528,7 +573,7 @@
 
             foreach (var entry in StorageApplicationPermissions.FutureAccessList.Entries)
             {
-                if (!tokens.Contains(entry.Token))
+                if (!tokens.Contains(entry.Token) && !TextEditorTransferService.IsTransferToken(entry.Token))
                 {
                     tokensToBeDeleted.Add(entry.Token);
                 }
@@ -548,6 +593,16 @@
             }
         }
 
+        private static async Task<bool> HasBackupFileAsync(TextEditorSessionDataV1 textEditorData)
+        {
+            foreach (var path in new[] { textEditorData.LastSavedBackupFilePath, textEditorData.PendingBackupFilePath })
+            {
+                if (path != null && await FileSystemUtility.GetFileAsync(path) != null) return true;
+            }
+
+            return false;
+        }
+
         private static string ToToken(Guid textEditorId)
         {
             return textEditorId.ToString("N");
@@ -557,6 +612,7 @@
         {
             if (sender is ITextEditor textEditor)
             {
+                _changeCounts.AddOrUpdate(textEditor.Id, 1, (id, count) => count + 1);
                 _sessionDataCache.TryRemove(textEditor.Id, out _);
             }
         }

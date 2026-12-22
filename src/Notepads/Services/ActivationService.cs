@@ -1,10 +1,8 @@
 ﻿namespace Notepads.Services
 {
     using System.Threading.Tasks;
-    using Notepads.Utilities;
     using Notepads.Views.MainPage;
     using Windows.ApplicationModel.Activation;
-    using Windows.Storage;
     using Windows.UI.Xaml.Controls;
 
     public static class ActivationService
@@ -84,18 +82,10 @@
                     rootFrame.Navigate(typeof(NotepadsMainPage), commandLineActivatedEventArgs);
                     break;
                 case NotepadsMainPage mainPage:
-                    {
-                        StorageFile file = await FileSystemUtility.OpenFileFromCommandLineAsync(
-                            commandLineActivatedEventArgs.Operation.CurrentDirectoryPath,
-                            commandLineActivatedEventArgs.Operation.Arguments);
-
-                        if (file != null)
-                        {
-                            await mainPage.OpenFileAsync(file);
-                        }
-
-                        break;
-                    }
+                    await mainPage.OpenFileFromCommandLineAsync(
+                        commandLineActivatedEventArgs.Operation.CurrentDirectoryPath,
+                        commandLineActivatedEventArgs.Operation.Arguments);
+                    break;
             }
         }
     }

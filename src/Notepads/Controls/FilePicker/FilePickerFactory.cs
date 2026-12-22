@@ -58,7 +58,7 @@
                 SuggestedStartLocation = PickerLocationId.DocumentsLibrary
             };
 
-            var fileName = textEditor.EditingFileName ?? textEditor.FileNamePlaceholder;
+            var fileName = textEditor.SuggestedFileName;
             var extension = FileTypeUtility.GetFileExtension(fileName).ToLower();
 
             if (FileExtensionProvider.TextDocumentFileExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))

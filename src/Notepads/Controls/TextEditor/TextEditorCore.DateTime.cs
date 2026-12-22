@@ -6,6 +6,8 @@
 
     public partial class TextEditorCore
     {
+        private const string LogDocumentHeader = ".LOG";
+
         private bool _hasAddedLogEntry = false;
 
         private void InsertDateTimeString()
@@ -21,7 +23,7 @@
 
             var docText = GetText();
 
-            if (!docText.StartsWith(".LOG")) return;
+            if (!IsLogDocument(docText)) return;
 
             _hasAddedLogEntry = true;
 
@@ -32,6 +34,12 @@
                 + RichEditBoxDefaultLineEnding);
 
             Document.Selection.StartPosition = Document.Selection.EndPosition;
+        }
+
+        private static bool IsLogDocument(string text)
+        {
+            return text.StartsWith(LogDocumentHeader, StringComparison.Ordinal) &&
+                   (text.Length == LogDocumentHeader.Length || text[LogDocumentHeader.Length] == RichEditBoxDefaultLineEnding);
         }
     }
 }

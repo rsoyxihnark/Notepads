@@ -69,6 +69,11 @@
 
         public Encoding RequestedEncoding { get; private set; }
 
+        public string DisplayName => EditingFileName ?? GetUntitledDocumentTitle() ?? FileNamePlaceholder;
+
+        public string SuggestedFileName => EditingFileName ??
+            (IsUntitledDocument() ? DocumentTitleUtility.GetFileName(GetText(), FileNamePlaceholder) : FileNamePlaceholder);
+
         public string EditingFileName { get; private set; }
 
         public string EditingFilePath { get; private set; }
@@ -150,6 +155,12 @@
 
         private readonly SemaphoreSlim _fileStatusSemaphoreSlim = new SemaphoreSlim(1, 1);
 
+        private readonly string _defaultNewFileName;
+
+        private char? _nullCharacterSymbol;
+
+        private FileComparison _fileComparison;
+
         private TextEditorMode _mode = TextEditorMode.Editing;
 
         private readonly ICommandHandler<KeyRoutedEventArgs> _keyboardCommandHandler;
@@ -186,6 +197,8 @@
         public TextEditor()
         {
             InitializeComponent();
+
+            _defaultNewFileName = _resourceLoader.GetString("TextEditor_DefaultNewFileName");
 
             TextEditorCore.TextChanging += TextEditorCore_OnTextChanging;
             TextEditorCore.SelectionChanged += TextEditorCore_OnSelectionChanged;
@@ -274,7 +287,7 @@
             {
                 if (Mode == TextEditorMode.DiffPreview)
                 {
-                    SideBySideDiffViewer.RenderDiff(LastSavedSnapshot.Content, TextEditorCore.GetText(), theme);
+                    RenderSideBySideDiff(theme);
                     Task.Factory.StartNew(async () =>
                     {
                         await Dispatcher.CallOnUIThreadAsync(() => { SideBySideDiffViewer.Focus(); });
@@ -310,6 +323,40 @@
             return selection.StartPosition == selection.EndPosition ? string.Empty : selection.Text;
         }
 
+        public string RestoreNullCharacters(string text)
+        {
+            return NullCharacterUtility.Restore(text, _nullCharacterSymbol);
+        }
+
+        public bool CanEditSelectedLines()
+        {
+            return Mode == TextEditorMode.Editing &&
+                   !_isContentPreviewPanelOpened &&
+                   TextEditorCore.IsEnabled &&
+                   TextEditorCore.HasMultipleSelectedLines();
+        }
+
+        public void SortSelectedLines()
+        {
+            if (!CanEditSelectedLines()) return;
+            TextEditorCore.SortSelectedLines();
+        }
+
+        public int RemoveDuplicateSelectedLines()
+        {
+            return CanEditSelectedLines() ? TextEditorCore.RemoveDuplicateSelectedLines() : 0;
+        }
+
+        private bool IsUntitledDocument()
+        {
+            return EditingFile == null && string.Equals(FileNamePlaceholder, _defaultNewFileName, StringComparison.Ordinal);
+        }
+
+        private string GetUntitledDocumentTitle()
+        {
+            return IsUntitledDocument() ? DocumentTitleUtility.GetTitle(GetText()) : null;
+        }
+
         public TextEditorStateMetaData GetTextEditorStateMetaData()
         {
             TextEditorCore.GetScrollViewerPosition(out var horizontalOffset, out var verticalOffset);
@@ -331,7 +378,7 @@
                 ScrollViewerVerticalOffset = verticalOffset,
                 FontZoomFactor = TextEditorCore.GetFontZoomFactor() / 100,
                 IsContentPreviewPanelOpened = _isContentPreviewPanelOpened,
-                IsInDiffPreviewMode = (Mode == TextEditorMode.DiffPreview)
+                IsInDiffPreviewMode = Mode == TextEditorMode.DiffPreview && _fileComparison == null
             };
 
             if (RequestedEncoding != null)
@@ -472,7 +519,12 @@
             RequestedLineEnding = null;
             if (resetText)
             {
-                TextEditorCore.SetText(textFile.Content);
+                if (!ReferenceEquals(textFile, LastSavedSnapshot))
+                {
+                    _nullCharacterSymbol = null;
+                }
+
+                TextEditorCore.SetText(NullCharacterUtility.Hide(textFile.Content, ref _nullCharacterSymbol));
             }
             if (resetLastSavedSnapshot)
             {
@@ -517,7 +569,7 @@
 
             if (newText != null)
             {
-                TextEditorCore.SetText(newText);
+                TextEditorCore.SetText(NullCharacterUtility.Hide(newText, ref _nullCharacterSymbol));
             }
 
             TextEditorCore.TextWrapping = metadata.WrapWord ? TextWrapping.Wrap : TextWrapping.NoWrap;
@@ -592,6 +644,7 @@
             if (EditorPanel != null) EditorPanel.Visibility = Visibility.Collapsed;
             AnalyticsService.TrackEvent("MarkdownContentPreview_Opened");
             _isContentPreviewPanelOpened = true;
+            ModeChanged?.Invoke(this, EventArgs.Empty);
             extension.Focus();
         }
 
@@ -600,6 +653,7 @@
             SplitPanel.Visibility = Visibility.Collapsed;
             if (EditorPanel != null) EditorPanel.Visibility = Visibility.Visible;
             _isContentPreviewPanelOpened = false;
+            ModeChanged?.Invoke(this, EventArgs.Empty);
             TextEditorCore.ResetFocusAndScrollToPreviousPosition();
         }
 
@@ -621,7 +675,7 @@
             {
                 _contentPreviewExtension = ExtensionProvider?.GetContentPreviewExtension(FileType);
                 if (_contentPreviewExtension == null) return;
-                _contentPreviewExtension.Bind(TextEditorCore);
+                _contentPreviewExtension.Bind(TextEditorCore, () => EditingFilePath);
             }
 
             if (SplitPanel == null) LoadSplitView();
@@ -641,21 +695,48 @@
         public void OpenSideBySideDiffViewer()
         {
             if (string.Equals(LastSavedSnapshot.Content, TextEditorCore.GetText())) return;
-            if (Mode == TextEditorMode.DiffPreview) return;
+            if (Mode == TextEditorMode.DiffPreview && _fileComparison == null) return;
+            _fileComparison = null;
+            ShowSideBySideDiffViewer();
+        }
+
+        public void OpenSideBySideDiffViewer(FileComparison fileComparison)
+        {
+            _fileComparison = fileComparison;
+            ShowSideBySideDiffViewer();
+        }
+
+        private void ShowSideBySideDiffViewer()
+        {
             if (SideBySideDiffViewer == null) LoadSideBySideDiffViewer();
             Mode = TextEditorMode.DiffPreview;
             TextEditorCore.IsEnabled = false;
             EditorRowDefinition.Height = new GridLength(0);
             SideBySideDiffViewRowDefinition.Height = new GridLength(1, GridUnitType.Star);
             SideBySideDiffViewer.Visibility = Visibility.Visible;
-            SideBySideDiffViewer.RenderDiff(LastSavedSnapshot.Content, TextEditorCore.GetText(), ThemeSettingsService.ThemeMode);
+            RenderSideBySideDiff(ThemeSettingsService.ThemeMode);
             SideBySideDiffViewer.Focus();
             AnalyticsService.TrackEvent("SideBySideDiffViewer_Opened");
+        }
+
+        private void RenderSideBySideDiff(ElementTheme theme)
+        {
+            SideBySideDiffViewer.SetTitles(_fileComparison?.FirstTitle, _fileComparison?.SecondTitle);
+
+            if (_fileComparison == null)
+            {
+                SideBySideDiffViewer.RenderDiff(LastSavedSnapshot.Content, TextEditorCore.GetText(), theme);
+            }
+            else
+            {
+                SideBySideDiffViewer.RenderDiff(_fileComparison.FirstText, _fileComparison.SecondText, theme);
+            }
         }
 
         public void CloseSideBySideDiffViewer()
         {
             if (Mode != TextEditorMode.DiffPreview) return;
+            _fileComparison = null;
             Mode = TextEditorMode.Editing;
             TextEditorCore.IsEnabled = true;
             EditorRowDefinition.Height = new GridLength(1, GridUnitType.Star);
@@ -725,7 +806,7 @@
             var text = TextEditorCore.GetText();
             var encoding = RequestedEncoding ?? LastSavedSnapshot.Encoding;
             var lineEnding = RequestedLineEnding ?? LastSavedSnapshot.LineEnding;
-            await FileSystemUtility.WriteTextToFileAsync(file, LineEndingUtility.ApplyLineEnding(text, lineEnding), encoding);
+            await FileSystemUtility.WriteTextToFileAsync(file, LineEndingUtility.ApplyLineEnding(RestoreNullCharacters(text), lineEnding), encoding);
             var newFileModifiedTime = await FileSystemUtility.GetDateModifiedAsync(file);
             return new TextFile(text, encoding, lineEnding, newFileModifiedTime);
         }

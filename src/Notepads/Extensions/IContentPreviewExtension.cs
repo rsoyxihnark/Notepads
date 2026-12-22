@@ -5,7 +5,7 @@
 
     public interface IContentPreviewExtension : IDisposable
     {
-        void Bind(TextEditorCore editor);
+        void Bind(TextEditorCore editor, Func<string> getEditingFilePath);
 
         bool IsExtensionEnabled { get; set; }
 

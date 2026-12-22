@@ -43,6 +43,10 @@
 
         string FileNamePlaceholder { get; set; }
 
+        string DisplayName { get; }
+
+        string SuggestedFileName { get; }
+
         string EditingFileName { get; }
 
         string EditingFilePath { get; }
@@ -71,6 +75,14 @@
         string GetText();
 
         string GetSelectedText();
+
+        string RestoreNullCharacters(string text);
+
+        bool CanEditSelectedLines();
+
+        void SortSelectedLines();
+
+        int RemoveDuplicateSelectedLines();
 
         void StartCheckingFileStatusPeriodically();
 
@@ -101,6 +113,8 @@
         void CloseContentPreview();
 
         void OpenSideBySideDiffViewer();
+
+        void OpenSideBySideDiffViewer(FileComparison fileComparison);
 
         void CloseSideBySideDiffViewer();
 

@@ -518,4 +518,82 @@
   <data name="SessionCorruptionErrorDialog_Title" xml:space="preserve">
     <value>Warning</value>
   </data>
+  <data name="CompareFiles_NotificationMsg_NoDifferences" xml:space="preserve">
+    <value>The two files have the same text</value>
+  </data>
+  <data name="CompareFilesDialog_BrowseButtonText" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="CompareFilesDialog_CloseButtonText" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CompareFilesDialog_FirstFile" xml:space="preserve">
+    <value>First file</value>
+  </data>
+  <data name="CompareFilesDialog_NoFileChosen" xml:space="preserve">
+    <value>No file chosen</value>
+  </data>
+  <data name="CompareFilesDialog_PrimaryButtonText" xml:space="preserve">
+    <value>Compare</value>
+  </data>
+  <data name="CompareFilesDialog_SecondFile" xml:space="preserve">
+    <value>Second file</value>
+  </data>
+  <data name="CompareFilesDialog_Title" xml:space="preserve">
+    <value>Compare Files</value>
+  </data>
+  <data name="EncodingLossWarningDialog_CloseButtonText" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="EncodingLossWarningDialog_Content" xml:space="preserve">
+    <value>{1} can't hold every character in "{0}", for example "{2}". Save it as UTF-8 to keep them all, or save anyway and lose them.</value>
+  </data>
+  <data name="EncodingLossWarningDialog_PrimaryButtonText" xml:space="preserve">
+    <value>Save as UTF-8</value>
+  </data>
+  <data name="EncodingLossWarningDialog_SecondaryButtonText" xml:space="preserve">
+    <value>Save Anyway</value>
+  </data>
+  <data name="EncodingLossWarningDialog_Title" xml:space="preserve">
+    <value>Some characters will be lost</value>
+  </data>
+  <data name="FileCreateDialog_CloseButtonText" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="FileCreateDialog_Content" xml:space="preserve">
+    <value>File "{0}" doesn't exist. Do you want to create it?</value>
+  </data>
+  <data name="FileCreateDialog_PrimaryButtonText" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="FileCreateDialog_Title" xml:space="preserve">
+    <value>Create a new file?</value>
+  </data>
+  <data name="MainMenu_Button_CompareFiles.Text" xml:space="preserve">
+    <value>Compare Files...</value>
+  </data>
+  <data name="Tab_ContextFlyout_SaveAsButtonDisplayText" xml:space="preserve">
+    <value>Save As...</value>
+  </data>
+  <data name="TextEditor_NotificationMsg_DuplicateLineRemoved" xml:space="preserve">
+    <value>1 duplicate line removed</value>
+  </data>
+  <data name="TextEditor_NotificationMsg_DuplicateLinesRemoved" xml:space="preserve">
+    <value>{0} duplicate lines removed</value>
+  </data>
+  <data name="TextEditor_NotificationMsg_NoDuplicateLines" xml:space="preserve">
+    <value>No duplicate lines in the selection</value>
+  </data>
+  <data name="ToolBar_Button_RemoveDuplicateLines.Text" xml:space="preserve">
+    <value>Remove duplicate lines</value>
+  </data>
+  <data name="ToolBar_Button_RemoveDuplicateLines_ToolTip" xml:space="preserve">
+    <value>Remove duplicate lines from the selected lines</value>
+  </data>
+  <data name="ToolBar_Button_SortLines.Text" xml:space="preserve">
+    <value>Sort A-Z</value>
+  </data>
+  <data name="ToolBar_Button_SortLines_ToolTip" xml:space="preserve">
+    <value>Sort the selected lines from A to Z</value>
+  </data>
 </root>

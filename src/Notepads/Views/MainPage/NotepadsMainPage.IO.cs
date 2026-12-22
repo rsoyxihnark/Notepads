@@ -3,13 +3,17 @@
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
+    using System.Text;
     using System.Threading.Tasks;
     using Windows.Graphics.Printing;
     using Windows.Storage;
+    using Windows.UI.Xaml.Controls;
     using Notepads.Controls.Dialog;
     using Notepads.Controls.FilePicker;
     using Notepads.Controls.Print;
     using Notepads.Controls.TextEditor;
+    using Notepads.Models;
     using Notepads.Services;
     using Notepads.Utilities;
 
@@ -85,6 +89,127 @@
             }
         }
 
+        public async Task<bool> OpenFileFromCommandLineAsync(string dir, string args)
+        {
+            var path = FileSystemUtility.GetFilePathFromCommandLine(dir, args);
+            if (path == null) return false;
+
+            StorageFile file = null;
+
+            try
+            {
+                file = await StorageFile.GetFileFromPathAsync(path);
+            }
+            catch (FileNotFoundException)
+            {
+                file = await CreateFileAsync(path);
+            }
+            catch (Exception ex)
+            {
+                LoggingService.LogError($"[{nameof(NotepadsMainPage)}] Failed to open file from command line: {ex.Message}");
+            }
+
+            return file != null && await OpenFileAsync(file);
+        }
+
+        private async Task<StorageFile> CreateFileAsync(string path)
+        {
+            try
+            {
+                var folder = await StorageFolder.GetFolderFromPathAsync(Path.GetDirectoryName(path));
+                var fileCreateDialog = new FileCreateDialog(path);
+
+                if (await DialogManager.OpenDialogAsync(fileCreateDialog, awaitPreviousDialog: true) != ContentDialogResult.Primary)
+                {
+                    if (!fileCreateDialog.IsAborted)
+                    {
+                        NotepadsCore.FocusOnSelectedTextEditor();
+                    }
+                    return null;
+                }
+
+                return await folder.CreateFileAsync(Path.GetFileName(path), CreationCollisionOption.OpenIfExists);
+            }
+            catch (Exception ex)
+            {
+                var fileOpenErrorDialog = new FileOpenErrorDialog(path, ex.Message);
+                await DialogManager.OpenDialogAsync(fileOpenErrorDialog, awaitPreviousDialog: false);
+                if (!fileOpenErrorDialog.IsAborted)
+                {
+                    NotepadsCore.FocusOnSelectedTextEditor();
+                }
+                return null;
+            }
+        }
+
+        private async Task CompareFilesAsync(ITextEditor textEditor)
+        {
+            if (textEditor == null) return;
+
+            var isCurrentTabOffered = textEditor.EditingFile != null || !string.IsNullOrEmpty(textEditor.GetText());
+            var currentTabTitle = isCurrentTabOffered ? textEditor.EditingFilePath ?? textEditor.DisplayName : null;
+            var compareFilesDialog = new CompareFilesDialog(currentTabTitle);
+            var result = await DialogManager.OpenDialogAsync(compareFilesDialog, awaitPreviousDialog: false);
+
+            if (result != ContentDialogResult.Primary || !NotepadsCore.GetAllTextEditors().Contains(textEditor))
+            {
+                if (!compareFilesDialog.IsAborted)
+                {
+                    NotepadsCore.FocusOnSelectedTextEditor();
+                }
+                return;
+            }
+
+            var file = compareFilesDialog.FirstFile;
+
+            try
+            {
+                var firstText = file == null ? textEditor.GetText() : await ReadTextToCompareAsync(file);
+                var firstPath = file?.Path ?? currentTabTitle;
+
+                file = compareFilesDialog.SecondFile;
+                var secondText = await ReadTextToCompareAsync(file);
+
+                if (string.Equals(firstText, secondText, StringComparison.Ordinal))
+                {
+                    NotepadsCore.FocusOnSelectedTextEditor();
+                    NotificationCenter.Instance.PostNotification(_resourceLoader.GetString("CompareFiles_NotificationMsg_NoDifferences"), 2500);
+                    return;
+                }
+
+                var firstName = Path.GetFileName(firstPath);
+                var haveSameName = string.Equals(firstName, file.Name, StringComparison.OrdinalIgnoreCase);
+
+                NotepadsCore.SwitchTo(textEditor);
+                textEditor.OpenSideBySideDiffViewer(new FileComparison
+                {
+                    FirstTitle = haveSameName ? firstPath : firstName,
+                    FirstText = firstText,
+                    SecondTitle = haveSameName ? file.Path : file.Name,
+                    SecondText = secondText
+                });
+            }
+            catch (Exception ex)
+            {
+                var fileOpenErrorDialog = new FileOpenErrorDialog(file?.Path, ex.Message);
+                await DialogManager.OpenDialogAsync(fileOpenErrorDialog, awaitPreviousDialog: false);
+                if (!fileOpenErrorDialog.IsAborted)
+                {
+                    NotepadsCore.FocusOnSelectedTextEditor();
+                }
+            }
+        }
+
+        private async Task<string> ReadTextToCompareAsync(StorageFile file)
+        {
+            var openedEditor = NotepadsCore.GetTextEditor(file);
+            if (openedEditor != null) return openedEditor.GetText();
+
+            char? nullCharacterSymbol = null;
+            var textFile = await FileSystemUtility.ReadFileAsync(file);
+            return NullCharacterUtility.Hide(LineEndingUtility.ApplyLineEnding(textFile.Content, LineEnding.Cr), ref nullCharacterSymbol);
+        }
+
         private void TrackFileExtensionIfNotSupported(StorageFile file)
         {
             try
@@ -155,6 +280,8 @@
                 return true;
             }
 
+            if (!await ConfirmEncodingAsync(textEditor)) return false;
+
             StorageFile file = null;
 
             try
@@ -206,6 +333,38 @@
             }
         }
 
+        private async Task<bool> ConfirmEncodingAsync(ITextEditor textEditor)
+        {
+            var encoding = textEditor.GetEncoding();
+
+            if (EncodingUtility.CanHoldText(encoding, textEditor.RestoreNullCharacters(textEditor.GetText()), out var unsupportedCharacter))
+            {
+                return true;
+            }
+
+            NotepadsCore.SwitchTo(textEditor);
+
+            var encodingLossWarningDialog = new EncodingLossWarningDialog(
+                textEditor.EditingFilePath ?? textEditor.DisplayName,
+                EncodingUtility.GetEncodingName(encoding),
+                unsupportedCharacter);
+
+            var result = await DialogManager.OpenDialogAsync(encodingLossWarningDialog, awaitPreviousDialog: true);
+
+            if (!encodingLossWarningDialog.IsAborted)
+            {
+                NotepadsCore.FocusOnSelectedTextEditor();
+            }
+
+            if (result == ContentDialogResult.Primary)
+            {
+                textEditor.TryChangeEncoding(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                return true;
+            }
+
+            return result == ContentDialogResult.Secondary;
+        }
+
         private async Task<bool> SaveAllAsync(ITextEditor[] textEditors)
         {
             var success = false;
@@ -232,6 +391,7 @@
             if (textEditor.EditingFile != null && FileSystemUtility.IsFileReadOnly(textEditor.EditingFile)) return;
 
             var fileRenameDialog = new FileRenameDialog(textEditor.EditingFileName ?? textEditor.FileNamePlaceholder,
+                textEditor.SuggestedFileName,
                 fileExists: textEditor.EditingFile != null,
                 confirmedAction: async (newFilename) =>
                 {

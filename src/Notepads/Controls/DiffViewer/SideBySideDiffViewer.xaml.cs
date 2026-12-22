@@ -28,9 +28,15 @@
 
         private readonly ScrollViewerSynchronizer _scrollSynchronizer;
 
+        private readonly string _defaultLeftTitle;
+        private readonly string _defaultRightTitle;
+
         public SideBySideDiffViewer()
         {
             InitializeComponent();
+
+            _defaultLeftTitle = LeftTitle.Text;
+            _defaultRightTitle = RightTitle.Text;
 
             _scrollSynchronizer = new ScrollViewerSynchronizer(new List<ScrollViewer> { LeftScroller, RightScroller });
 
@@ -138,6 +144,12 @@
         public void Focus()
         {
             RightTextBlock.Focus(FocusState.Programmatic);
+        }
+
+        public void SetTitles(string left, string right)
+        {
+            LeftTitle.Text = left ?? _defaultLeftTitle;
+            RightTitle.Text = right ?? _defaultRightTitle;
         }
 
         public void StopRenderingAndClearCache()

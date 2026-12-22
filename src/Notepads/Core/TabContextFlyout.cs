@@ -20,6 +20,7 @@
         private MenuFlyoutItem _closeOthers;
         private MenuFlyoutItem _closeRight;
         private MenuFlyoutItem _closeSaved;
+        private MenuFlyoutItem _saveAs;
         private MenuFlyoutItem _copyFullPath;
         private MenuFlyoutItem _openContainingFolder;
         private MenuFlyoutItem _rename;
@@ -42,6 +43,7 @@
             Items.Add(CloseRight);
             Items.Add(CloseSaved);
             Items.Add(new MenuFlyoutSeparator());
+            Items.Add(SaveAs);
             Items.Add(CopyFullPath);
             Items.Add(OpenContainingFolder);
             Items.Add(new MenuFlyoutSeparator());
@@ -177,6 +179,18 @@
             }
         }
 
+        private MenuFlyoutItem SaveAs
+        {
+            get
+            {
+                if (_saveAs != null) return _saveAs;
+
+                _saveAs = new MenuFlyoutItem { Text = _resourceLoader.GetString("Tab_ContextFlyout_SaveAsButtonDisplayText") };
+                _saveAs.Click += (sender, args) => { _notepadsCore.RequestSaveAs(_textEditor); };
+                return _saveAs;
+            }
+        }
+
         private MenuFlyoutItem CopyFullPath
         {
             get
@@ -244,6 +258,7 @@
                     await Task.Delay(10);
 
                     var fileRenameDialog = new FileRenameDialog(_textEditor.EditingFileName ?? _textEditor.FileNamePlaceholder,
+                        _textEditor.SuggestedFileName,
                         fileExists: _textEditor.EditingFile != null,
                         confirmedAction: async (newFilename) =>
                         {

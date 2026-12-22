@@ -140,6 +140,39 @@
             return encodingName;
         }
 
+        public static bool CanHoldText(Encoding encoding, string text, out string unsupportedCharacter)
+        {
+            unsupportedCharacter = null;
+
+            if (string.IsNullOrEmpty(text) || IsUnicode(encoding)) return true;
+
+            var strictEncoding = (Encoding)encoding.Clone();
+            strictEncoding.EncoderFallback = EncoderFallback.ExceptionFallback;
+
+            try
+            {
+                strictEncoding.GetByteCount(text);
+                return true;
+            }
+            catch (EncoderFallbackException ex)
+            {
+                if (string.Equals(text, encoding.GetString(encoding.GetBytes(text)), StringComparison.Ordinal)) return true;
+
+                unsupportedCharacter = ex.IsUnknownSurrogate()
+                    ? new string(new[] { ex.CharUnknownHigh, ex.CharUnknownLow })
+                    : ex.CharUnknown.ToString();
+                return false;
+            }
+        }
+
+        private static bool IsUnicode(Encoding encoding)
+        {
+            return encoding is UTF7Encoding ||
+                   encoding is UTF8Encoding ||
+                   encoding is UnicodeEncoding ||
+                   encoding is UTF32Encoding;
+        }
+
         public static bool Equals(Encoding p, Encoding q)
         {
             if (p.CodePage == q.CodePage)

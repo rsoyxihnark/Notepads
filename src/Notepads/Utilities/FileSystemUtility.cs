@@ -109,7 +109,7 @@
             return Path.GetFullPath(finalPath);
         }
 
-        public static async Task<StorageFile> OpenFileFromCommandLineAsync(string dir, string args)
+        public static string GetFilePathFromCommandLine(string dir, string args)
         {
             string path = null;
 
@@ -128,9 +128,9 @@
                 return null;
             }
 
-            LoggingService.LogInfo($"[{nameof(FileSystemUtility)}] OpenFileFromCommandLine: {path}");
+            LoggingService.LogInfo($"[{nameof(FileSystemUtility)}] GetFilePathFromCommandLine: {path}");
 
-            return await GetFileAsync(path);
+            return path;
         }
 
         private static string ReplaceEnvironmentVariables(string args)

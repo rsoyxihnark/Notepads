@@ -9,12 +9,14 @@
     public enum NotepadsOperationProtocol
     {
         Unrecognized,
-        OpenNewInstance
+        OpenNewInstance,
+        OpenTabInNewInstance
     }
 
     public static class NotepadsProtocolService
     {
         private const string NewInstanceProtocolStr = "newinstance";
+        private const string TabInNewInstanceProtocolPrefix = "newinstance/tab/";
 
         public static NotepadsOperationProtocol GetOperationProtocol(Uri uri, out string context)
         {
@@ -40,6 +42,12 @@
                 {
                     return NotepadsOperationProtocol.OpenNewInstance;
                 }
+
+                if (operation.StartsWith(TabInNewInstanceProtocolPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    context = operation.Substring(TabInNewInstanceProtocolPrefix.Length);
+                    return NotepadsOperationProtocol.OpenTabInNewInstance;
+                }
             }
             catch (Exception ex)
             {
@@ -54,7 +62,7 @@
             return NotepadsOperationProtocol.Unrecognized;
         }
 
-        public static async Task<bool> LaunchProtocolAsync(NotepadsOperationProtocol operation)
+        public static async Task<bool> LaunchProtocolAsync(NotepadsOperationProtocol operation, string context = null)
         {
             try
             {
@@ -62,9 +70,11 @@
                 {
                     return false;
                 }
-                else if (operation == NotepadsOperationProtocol.OpenNewInstance)
+                else if (operation == NotepadsOperationProtocol.OpenNewInstance || operation == NotepadsOperationProtocol.OpenTabInNewInstance)
                 {
-                    var uriToLaunch = $"notepads://{NewInstanceProtocolStr}";
+                    var uriToLaunch = operation == NotepadsOperationProtocol.OpenNewInstance
+                        ? $"notepads://{NewInstanceProtocolStr}"
+                        : $"notepads://{TabInNewInstanceProtocolPrefix}{context}";
                     var launchOptions = new LauncherOptions { TargetApplicationPackageFamilyName = Package.Current.Id.FamilyName };
                     return await Launcher.LaunchUriAsync(new Uri(uriToLaunch.ToLower()), launchOptions);
                 }

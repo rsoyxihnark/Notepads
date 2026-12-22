@@ -250,7 +250,7 @@
                     NotepadsCore.GetSelectedTextEditor().OpenSideBySideDiffViewer();
                     break;
                 case "RevertAllChanges":
-                    var fileName = selectedTextEditor.EditingFileName ?? selectedTextEditor.FileNamePlaceholder;
+                    var fileName = selectedTextEditor.DisplayName;
                     var revertAllChangesConfirmationDialog = new RevertAllChangesConfirmationDialog(
                         fileName,
                         confirmedAction: () =>

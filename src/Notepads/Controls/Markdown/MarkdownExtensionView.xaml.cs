@@ -8,9 +8,12 @@
     using System.IO;
     using System.Threading.Tasks;
     using TextEditor;
+    using Utilities;
+    using Windows.Storage;
     using Windows.UI.Xaml;
     using Windows.UI.Xaml.Controls;
     using Windows.UI.Xaml.Media;
+    using Windows.UI.Xaml.Media.Imaging;
 
     public sealed partial class MarkdownExtensionView : UserControl, IContentPreviewExtension
     {
@@ -34,6 +37,8 @@
         }
 
         private TextEditorCore _editorCore;
+
+        private Func<string> _getEditingFilePath;
 
         public MarkdownExtensionView()
         {
@@ -75,9 +80,18 @@
         private async void MarkdownTextBlock_ImageResolving(object sender, ImageResolvingEventArgs e)
         {
             var deferral = e.GetDeferral();
+            var documentPath = _getEditingFilePath?.Invoke();
+            var isLocalImage = LocalLinkUtility.TryGetLocalPath(e.Url, documentPath, out var imagePath);
 
             try
             {
+                if (isLocalImage)
+                {
+                    e.Image = await GetLocalImageAsync(imagePath, documentPath);
+                    e.Handled = true;
+                    return;
+                }
+
                 var imageUri = new Uri(e.Url);
                 if (Path.GetExtension(imageUri.AbsolutePath)?.ToLowerInvariant() == ".svg")
                 {
@@ -92,10 +106,31 @@
             catch (Exception ex)
             {
                 LoggingService.LogError($"[{nameof(MarkdownExtensionView)}] Failed to resolve Markdown image [{e.Url}]: {ex.Message}");
-                e.Handled = false;
+                e.Handled = isLocalImage;
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        }
+
+        private static async Task<ImageSource> GetLocalImageAsync(string imagePath, string documentPath)
+        {
+            if (LocalLinkUtility.IsOnUnrelatedNetworkShare(imagePath, documentPath) ||
+                string.Equals(Path.GetExtension(imagePath), ".svg", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
             }
 
-            deferral.Complete();
+            var file = await StorageFile.GetFileFromPathAsync(imagePath);
+            var image = new BitmapImage();
+
+            using (var stream = await file.OpenReadAsync())
+            {
+                await image.SetSourceAsync(stream);
+            }
+
+            return image;
         }
 
         private async Task<ImageSource> GetImageAsync(string url)
@@ -106,8 +141,10 @@
 
         }
 
-        public void Bind(TextEditorCore editorCore)
+        public void Bind(TextEditorCore editorCore, Func<string> getEditingFilePath)
         {
+            _getEditingFilePath = getEditingFilePath;
+
             if (_editorCore != null)
             {
                 _editorCore.TextChanged -= OnTextChanged;
@@ -196,6 +233,12 @@
 
             try
             {
+                if (LocalLinkUtility.TryGetLocalPath(e.Link, _getEditingFilePath?.Invoke(), out var path))
+                {
+                    await Windows.System.Launcher.LaunchFileAsync(await StorageFile.GetFileFromPathAsync(path));
+                    return;
+                }
+
                 var uri = new Uri(e.Link);
                 await Windows.System.Launcher.LaunchUriAsync(uri);
             }

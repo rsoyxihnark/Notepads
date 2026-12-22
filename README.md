@@ -24,6 +24,14 @@ A lightweight, modern text editor for Windows. Maintained by rsoyxihnark.
 - **Set up by Notepads Setup**: right-click -> *Edit* on a `.txt`, `.bat` or `.cmd` file opens it in Notepads instead of Windows Notepad, and double-click still opens or runs the file normally.
 - **File access**: the app declares `broadFileSystemAccess`, and Notepads Setup turns it on, so command-line and Edit opens can read files from any folder.
 - **Word count**: the status bar shows how many words the file has, and how many of them are selected.
+- **Toolbar**: *Sort A-Z* and *Remove duplicate lines* sit under the tabs and change only the lines you select.
+- **Compare Files**: pick two files from the main menu and see their differences side by side.
+- **Tabs that travel**: drag a tab out of the window to open it in a new one, unsaved text included, or right-click it for *Save As*.
+- **New tabs name themselves**: an unsaved tab takes its name from its first line, and *Save* suggests the same name.
+- **Create from the command line**: `notepads <file>` offers to create a file that doesn't exist yet.
+- **Local images and links**: the Markdown preview shows images stored on your PC and opens links to local files.
+- **Markdown in the New menu**: right-click in File Explorer and choose *New* -> *Markdown Document*.
+- **Safer saving**: Notepads warns before it saves text an encoding can't hold, and keeps null characters as they are.
 - **English only**: all translation files and the language selector were removed; the interface is plain English.
 - **Settings navigation always expanded**: the Settings section list is fixed open with titles visible; the collapse toggle was removed.
 - **Clean branding**: copyright headers, credits and external links were removed.
