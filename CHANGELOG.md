@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.0
+
+- Compare Files and Preview text changes have a new look, with line numbers, wrapped lines and changes colored for both the dark and light theme
+- Compare Files now marks the exact words that differ in a changed line
+- Added Previous change and Next change to Compare Files, with a count of all the changes
+- Added Merge change to Compare Files, which puts a change from one side into the other and leaves the tab modified until you save it yourself
+- Added Merge change to Preview text changes, which puts the saved text back for just that change
+- Added a strip at the right edge of Compare Files that shows where the changes are, and clicking it takes you there
+- Added Copy to each side of Compare Files, which copies all the text on that side
+- Text in Compare Files and Preview text changes is now selected one line at a time
+- Tabs now widen to show long file names in full when there is room
+
 ## 2.2.0
 
 - Added Compare Files to the toolbar, next to Remove duplicate lines

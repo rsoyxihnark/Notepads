@@ -518,8 +518,17 @@
   <data name="SessionCorruptionErrorDialog_Title" xml:space="preserve">
     <value>Warning</value>
   </data>
+  <data name="CompareFiles_NotificationMsg_Merged" xml:space="preserve">
+    <value>Merged into {0}, not saved yet</value>
+  </data>
   <data name="CompareFiles_NotificationMsg_NoDifferences" xml:space="preserve">
     <value>The two files have the same text</value>
+  </data>
+  <data name="CompareFiles_NotificationMsg_TabClosed" xml:space="preserve">
+    <value>Nothing was merged because that tab is closed</value>
+  </data>
+  <data name="CompareFiles_NotificationMsg_TextChanged" xml:space="preserve">
+    <value>Nothing was merged because the text changed, so the comparison was refreshed</value>
   </data>
   <data name="CompareFilesDialog_BrowseButtonText" xml:space="preserve">
     <value>Browse...</value>
@@ -541,6 +550,54 @@
   </data>
   <data name="CompareFilesDialog_Title" xml:space="preserve">
     <value>Compare Files</value>
+  </data>
+  <data name="DiffViewer_AdditionCount_Plural" xml:space="preserve">
+    <value>{0} additions</value>
+  </data>
+  <data name="DiffViewer_AdditionCount_Singular" xml:space="preserve">
+    <value>{0} addition</value>
+  </data>
+  <data name="DiffViewer_ChangePosition" xml:space="preserve">
+    <value>Change {0} of {1}</value>
+  </data>
+  <data name="DiffViewer_ChangePosition_Comparing" xml:space="preserve">
+    <value>Comparing...</value>
+  </data>
+  <data name="DiffViewer_ChangePosition_NoDifferences" xml:space="preserve">
+    <value>No differences left</value>
+  </data>
+  <data name="DiffViewer_CopyButton.Content" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="DiffViewer_CopyButton_ToolTip" xml:space="preserve">
+    <value>Copy all the text on this side</value>
+  </data>
+  <data name="DiffViewer_LineCount_Plural" xml:space="preserve">
+    <value>{0} lines</value>
+  </data>
+  <data name="DiffViewer_LineCount_Singular" xml:space="preserve">
+    <value>{0} line</value>
+  </data>
+  <data name="DiffViewer_MergeButtonText.Text" xml:space="preserve">
+    <value>Merge change</value>
+  </data>
+  <data name="DiffViewer_MergeIntoLeftButton_ToolTip" xml:space="preserve">
+    <value>Put the text on the right into the left tab, without saving</value>
+  </data>
+  <data name="DiffViewer_MergeIntoRightButton_ToolTip" xml:space="preserve">
+    <value>Put the text on the left into the right tab, without saving</value>
+  </data>
+  <data name="DiffViewer_NextChangeButtonText.Text" xml:space="preserve">
+    <value>Next change</value>
+  </data>
+  <data name="DiffViewer_PreviousChangeButtonText.Text" xml:space="preserve">
+    <value>Previous change</value>
+  </data>
+  <data name="DiffViewer_RemovalCount_Plural" xml:space="preserve">
+    <value>{0} removals</value>
+  </data>
+  <data name="DiffViewer_RemovalCount_Singular" xml:space="preserve">
+    <value>{0} removal</value>
   </data>
   <data name="EncodingLossWarningDialog_CloseButtonText" xml:space="preserve">
     <value>Cancel</value>

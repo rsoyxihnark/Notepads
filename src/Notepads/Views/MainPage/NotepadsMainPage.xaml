@@ -51,7 +51,7 @@
                         <controls:SetsView.Resources>
                             <x:Double x:Key="SetsViewItemHeaderMinHeight">32</x:Double>
                             <x:Double x:Key="SetsViewItemHeaderMinWidth">90</x:Double>
-                            <x:Double x:Key="SetsViewItemHeaderMaxWidth">210</x:Double>
+                            <x:Double x:Key="SetsViewItemHeaderMaxWidth">520</x:Double>
                             <Storyboard x:Name="NewSetButtonOpacityAnimation">
                                 <DoubleAnimation
                                     Storyboard.TargetName="NewSetButton"

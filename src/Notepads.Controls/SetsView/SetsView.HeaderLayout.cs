@@ -3,11 +3,20 @@
 namespace Notepads.Controls
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
+    using Windows.Foundation;
     using Windows.UI.Xaml;
+    using Windows.UI.Xaml.Controls;
 
     public partial class SetsView
     {
+        private const double PreferredSetWidth = 210;
+        private const double SetWidthAroundHeader = 48;
+        private const double MinDragAreaWidth = 60;
+
+        private readonly TextBlock _headerMeasureTextBlock = new TextBlock();
+
         private static double GetOriginalWidth(SetsViewItem obj)
         {
             return (double)obj.GetValue(OriginalWidthProperty);
@@ -64,6 +73,8 @@ namespace Notepads.Controls
                     }
                     else if (available > 0)
                     {
+                        var equalWidths = SetsWidthBehavior == SetsWidthMode.Equal ? GetEqualWidths(available) : null;
+
                         foreach (var item in Items)
                         {
                             if (!(ContainerFromItem(item) is SetsViewItem set))
@@ -78,7 +89,7 @@ namespace Notepads.Controls
                             switch (SetsWidthBehavior)
                             {
                                 case SetsWidthMode.Equal:
-                                    width = ProvideEqualWidth(set, available);
+                                    width = ProvideEqualWidth(set, available, equalWidths);
                                     break;
                                 case SetsWidthMode.Compact:
                                     width = ProvideCompactWidth(set);
@@ -146,16 +157,40 @@ namespace Notepads.Controls
             }
         }
 
-        private double ProvideEqualWidth(SetsViewItem set, double availableWidth)
+        private Dictionary<SetsViewItem, double> GetEqualWidths(double availableWidth)
+        {
+            var sets = Items.Select(item => ContainerFromItem(item)).OfType<SetsViewItem>().ToList();
+
+            if (sets.Count == 0) return new Dictionary<SetsViewItem, double>();
+
+            var headerWidths = sets.Select(GetWidthForWholeHeader).ToList();
+            var minWidth = sets.Max(set => set.MinWidth);
+            var maxWidth = Math.Max(sets.Max(set => set.MaxWidth), minWidth);
+            var widths = SetsWidthCalculator.GetWidths(headerWidths, availableWidth - MinDragAreaWidth, minWidth, PreferredSetWidth, maxWidth);
+
+            if (widths.Any(width => width < PreferredSetWidth))
+            {
+                widths = SetsWidthCalculator.GetWidths(headerWidths, availableWidth, minWidth, PreferredSetWidth, maxWidth);
+            }
+
+            return sets.Zip(widths, (set, width) => new { set, width }).ToDictionary(pair => pair.set, pair => Math.Floor(pair.width));
+        }
+
+        private double GetWidthForWholeHeader(SetsViewItem set)
+        {
+            _headerMeasureTextBlock.FontFamily = set.FontFamily;
+            _headerMeasureTextBlock.FontSize = set.FontSize;
+            _headerMeasureTextBlock.FontWeight = set.FontWeight;
+            _headerMeasureTextBlock.Text = set.Header as string ?? string.Empty;
+            _headerMeasureTextBlock.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return Math.Ceiling(_headerMeasureTextBlock.DesiredSize.Width) + SetWidthAroundHeader;
+        }
+
+        private double ProvideEqualWidth(SetsViewItem set, double availableWidth, IDictionary<SetsViewItem, double> equalWidths)
         {
             if (double.IsNaN(SelectedSetWidth))
             {
-                if (Items.Count <= 1)
-                {
-                    return availableWidth;
-                }
-
-                return Math.Max(set.MinWidth, availableWidth / Items.Count);
+                return equalWidths.TryGetValue(set, out var width) ? width : set.MinWidth;
             }
             else if (Items.Count() <= 1)
             {

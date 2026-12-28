@@ -3,6 +3,7 @@
     using System;
     using System.Text;
     using System.Threading.Tasks;
+    using Notepads.Controls.DiffViewer;
     using Notepads.Models;
     using Notepads.Utilities;
     using Windows.Storage;
@@ -117,6 +118,8 @@
         void OpenSideBySideDiffViewer(FileComparison fileComparison);
 
         void CloseSideBySideDiffViewer();
+
+        bool TryMerge(TextMerge merge);
 
         void GetLineColumnSelection(
             out int startLineIndex,

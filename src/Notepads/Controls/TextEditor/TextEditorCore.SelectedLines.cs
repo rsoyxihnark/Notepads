@@ -30,6 +30,24 @@
             return removedCount;
         }
 
+        public void ReplaceText(int start, int length, string newText)
+        {
+            if (IsReadOnly) return;
+
+            var isEnabled = IsEnabled;
+            IsEnabled = true;
+            Document.BeginUndoGroup();
+            try
+            {
+                Document.GetRange(start, start + length).SetText(TextSetOptions.None, newText);
+            }
+            finally
+            {
+                Document.EndUndoGroup();
+                IsEnabled = isEnabled;
+            }
+        }
+
         private bool TryGetSelectedLines(out int start, out int end)
         {
             GetTextSelectionPosition(out var selectionStart, out var selectionEnd);

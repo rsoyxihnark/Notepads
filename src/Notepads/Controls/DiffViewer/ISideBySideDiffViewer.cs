@@ -6,6 +6,6 @@
     {
         void SetTitles(string left, string right);
 
-        void RenderDiff(string left, string right, ElementTheme theme);
+        void RenderDiff(string left, string right, ElementTheme theme, bool canMergeIntoLeft);
     }
 }

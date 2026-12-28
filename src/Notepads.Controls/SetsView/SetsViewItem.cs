@@ -46,6 +46,8 @@ namespace Notepads.Controls
 
         public event EventHandler<SetClosingEventArgs> Closing;
 
+        public event EventHandler HeaderChanged;
+
         public void ShowLeftSideSeparator()
         {
             if (_setLeftSideSeparator != null)

@@ -2,45 +2,50 @@
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
-    using DiffPlex.DiffBuilder.Model;
+    using Microsoft.Toolkit.Uwp.UI;
     using Notepads.Commands;
     using Notepads.Extensions;
     using Notepads.Services;
-    using Windows.Foundation;
+    using Windows.ApplicationModel.DataTransfer;
+    using Windows.ApplicationModel.Resources;
     using Windows.System;
     using Windows.UI;
     using Windows.UI.Xaml;
     using Windows.UI.Xaml.Controls;
+    using Windows.UI.Xaml.Controls.Primitives;
     using Windows.UI.Xaml.Input;
     using Windows.UI.Xaml.Media;
+    using Windows.UI.Xaml.Shapes;
 
     public sealed partial class SideBySideDiffViewer : UserControl, ISideBySideDiffViewer, IDisposable
     {
         public event EventHandler OnCloseEvent;
 
-        private readonly RichTextBlockDiffRenderer _diffRenderer;
+        public event EventHandler<TextMerge> MergeRequested;
+
+        private const int RowsAboveChange = 3;
+        private const double MinOverviewMarkHeight = 3;
+        private const double MinWidthForLineCounts = 900;
+
+        private readonly ResourceLoader _resourceLoader = ResourceLoader.GetForCurrentView();
 
         private readonly ICommandHandler<KeyRoutedEventArgs> _keyboardCommandHandler;
-        private readonly ICommandHandler<PointerRoutedEventArgs> _mouseCommandHandler;
-
-        private const int MaxLinesToRenderAtOnce = 500;
-        private const int LinesToRenderAroundVisibleLines = 150;
-        private const int MinLinesAroundVisibleLines = 50;
-
-        private CancellationTokenSource _cancellationTokenSource;
-
-        private SideBySideDiffModel _diff;
-        private SolidColorBrush _foregroundBrush;
-        private int _lineCount;
-        private int _renderedStartLine;
-        private int _renderedEndLine;
-
-        private readonly ScrollViewerSynchronizer _scrollSynchronizer;
 
         private readonly string _defaultLeftTitle;
         private readonly string _defaultRightTitle;
+
+        private readonly Rectangle _visiblePart = new Rectangle { IsHitTestVisible = false };
+
+        private CancellationTokenSource _cancellationTokenSource;
+
+        private DiffPalette _palette = new DiffPalette(ThemeSettingsService.ThemeMode);
+        private TextDiff _diff;
+        private int _currentChange = DiffRow.NoChange;
+        private bool _canMergeIntoLeft;
+        private ScrollViewer _rowsScrollViewer;
 
         public SideBySideDiffViewer()
         {
@@ -49,29 +54,29 @@
             _defaultLeftTitle = LeftTitle.Text;
             _defaultRightTitle = RightTitle.Text;
 
-            _scrollSynchronizer = new ScrollViewerSynchronizer(new List<ScrollViewer> { LeftScroller, RightScroller });
-
-            _diffRenderer = new RichTextBlockDiffRenderer();
-
             _keyboardCommandHandler = GetKeyboardCommandHandler();
-            _mouseCommandHandler = GetMouseCommandHandler();
 
-            LeftTextBlock.SelectionHighlightColor = new SolidColorBrush(ThemeSettingsService.AppAccentColor);
-            RightTextBlock.SelectionHighlightColor = new SolidColorBrush(ThemeSettingsService.AppAccentColor);
-
-            LeftTextBlockBorder.PointerWheelChanged += LeftTextBlockBorder_PointerWheelChanged;
-            RightTextBlockBorder.PointerWheelChanged += RightTextBlockBorder_PointerWheelChanged;
-
-            RightScroller.ViewChanged += RightScroller_ViewChanged;
-            RightScroller.SizeChanged += RightScroller_SizeChanged;
+            ToolTipService.SetToolTip(LeftCopyButton, _resourceLoader.GetString("DiffViewer_CopyButton_ToolTip"));
+            ToolTipService.SetToolTip(RightCopyButton, _resourceLoader.GetString("DiffViewer_CopyButton_ToolTip"));
+            ToolTipService.SetToolTip(MergeIntoRightButton, _resourceLoader.GetString("DiffViewer_MergeIntoRightButton_ToolTip"));
+            ToolTipService.SetToolTip(MergeIntoLeftButton, _resourceLoader.GetString("DiffViewer_MergeIntoLeftButton_ToolTip"));
 
             ThemeSettingsService.OnAccentColorChanged += ThemeSettingsService_OnAccentColorChanged;
 
             DismissButton.Click += DismissButton_OnClick;
-            LayoutRoot.KeyDown += OnKeyDown;
+            LeftCopyButton.Click += LeftCopyButton_OnClick;
+            RightCopyButton.Click += RightCopyButton_OnClick;
+            PreviousChangeButton.Click += PreviousChangeButton_OnClick;
+            NextChangeButton.Click += NextChangeButton_OnClick;
+            MergeIntoRightButton.Click += MergeIntoRightButton_OnClick;
+            MergeIntoLeftButton.Click += MergeIntoLeftButton_OnClick;
+            RowsListView.ContainerContentChanging += RowsListView_OnContainerContentChanging;
+            RowsListView.ItemClick += RowsListView_OnItemClick;
+            OverviewCanvas.SizeChanged += OverviewCanvas_OnSizeChanged;
+            OverviewCanvas.PointerPressed += OverviewCanvas_OnPointerPressed;
+            OverviewCanvas.PointerMoved += OverviewCanvas_OnPointerMoved;
             KeyDown += OnKeyDown;
-            LeftTextBlock.KeyDown += OnKeyDown;
-            RightTextBlock.KeyDown += OnKeyDown;
+            SizeChanged += OnSizeChanged;
             Loaded += SideBySideDiffViewer_Loaded;
         }
 
@@ -82,74 +87,64 @@
             ThemeSettingsService.OnAccentColorChanged -= ThemeSettingsService_OnAccentColorChanged;
 
             DismissButton.Click -= DismissButton_OnClick;
-            LayoutRoot.KeyDown -= OnKeyDown;
+            LeftCopyButton.Click -= LeftCopyButton_OnClick;
+            RightCopyButton.Click -= RightCopyButton_OnClick;
+            PreviousChangeButton.Click -= PreviousChangeButton_OnClick;
+            NextChangeButton.Click -= NextChangeButton_OnClick;
+            MergeIntoRightButton.Click -= MergeIntoRightButton_OnClick;
+            MergeIntoLeftButton.Click -= MergeIntoLeftButton_OnClick;
+            RowsListView.ContainerContentChanging -= RowsListView_OnContainerContentChanging;
+            RowsListView.ItemClick -= RowsListView_OnItemClick;
+            OverviewCanvas.SizeChanged -= OverviewCanvas_OnSizeChanged;
+            OverviewCanvas.PointerPressed -= OverviewCanvas_OnPointerPressed;
+            OverviewCanvas.PointerMoved -= OverviewCanvas_OnPointerMoved;
             KeyDown -= OnKeyDown;
-            LeftTextBlock.KeyDown -= OnKeyDown;
-            RightTextBlock.KeyDown -= OnKeyDown;
+            SizeChanged -= OnSizeChanged;
             Loaded -= SideBySideDiffViewer_Loaded;
 
-            LeftTextBlockBorder.PointerWheelChanged -= LeftTextBlockBorder_PointerWheelChanged;
-            RightTextBlockBorder.PointerWheelChanged -= RightTextBlockBorder_PointerWheelChanged;
-
-            RightScroller.ViewChanged -= RightScroller_ViewChanged;
-            RightScroller.SizeChanged -= RightScroller_SizeChanged;
-
-            _scrollSynchronizer.Dispose();
+            if (_rowsScrollViewer != null)
+            {
+                _rowsScrollViewer.ViewChanged -= RowsScrollViewer_OnViewChanged;
+            }
         }
 
         private void SideBySideDiffViewer_Loaded(object sender, RoutedEventArgs e)
         {
+            if (_rowsScrollViewer == null)
+            {
+                RowsListView.ApplyTemplate();
+                _rowsScrollViewer = RowsListView.FindDescendant<ScrollViewer>();
+
+                if (_rowsScrollViewer != null)
+                {
+                    _rowsScrollViewer.ViewChanged += RowsScrollViewer_OnViewChanged;
+                }
+            }
+
             Focus();
         }
 
         private async void ThemeSettingsService_OnAccentColorChanged(object sender, Color color)
         {
-            await Dispatcher.CallOnUIThreadAsync(() =>
-            {
-                LeftTextBlock.SelectionHighlightColor = new SolidColorBrush(color);
-                RightTextBlock.SelectionHighlightColor = new SolidColorBrush(color);
-            });
+            await Dispatcher.CallOnUIThreadAsync(ShowLoadedRows);
         }
 
         private KeyboardCommandHandler GetKeyboardCommandHandler()
         {
             return new KeyboardCommandHandler(new List<IKeyboardCommand<KeyRoutedEventArgs>>
             {
-                new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Escape, (args) =>
-                {
-                    DismissButton_OnClick(this, new RoutedEventArgs());
-                }),
-                new KeyboardCommand<KeyRoutedEventArgs>(false, true, false, VirtualKey.D, (args) =>
-                {
-                    DismissButton_OnClick(this, new RoutedEventArgs());
-                }),
+                new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Escape, (args) => Close()),
+                new KeyboardCommand<KeyRoutedEventArgs>(false, true, false, VirtualKey.D, (args) => Close()),
+                new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Up, (args) => ScrollBy(-60)),
+                new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Down, (args) => ScrollBy(60)),
+                new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.PageUp, (args) => ScrollBy(-RowsListView.ActualHeight)),
+                new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.PageDown, (args) => ScrollBy(RowsListView.ActualHeight)),
+                new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Home, (args) => ScrollToRow(0)),
+                new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.End, (args) => ScrollToRow(int.MaxValue)),
             });
         }
 
-        private ICommandHandler<PointerRoutedEventArgs> GetMouseCommandHandler()
-        {
-            return new MouseCommandHandler(new List<IMouseCommand<PointerRoutedEventArgs>>()
-            {
-                new MouseCommand<PointerRoutedEventArgs>(false, false, false, ChangeVerticalScrollingBasedOnMouseInput),
-                new MouseCommand<PointerRoutedEventArgs>(true, false, true, false, false, false, ChangeHorizontalScrollingBasedOnMouseInput),
-                new MouseCommand<PointerRoutedEventArgs>(false, false, true, false, false, false, ChangeHorizontalScrollingBasedOnMouseInput),
-                new MouseCommand<PointerRoutedEventArgs>(false, true, false, ChangeHorizontalScrollingBasedOnMouseInput)
-            }, this);
-        }
-
-        private void ChangeVerticalScrollingBasedOnMouseInput(PointerRoutedEventArgs args)
-        {
-            var mouseWheelDelta = args.GetCurrentPoint(this).Properties.MouseWheelDelta;
-            RightScroller.ChangeView(null, RightScroller.VerticalOffset + (-1 * mouseWheelDelta), null, false);
-        }
-
-        private void ChangeHorizontalScrollingBasedOnMouseInput(PointerRoutedEventArgs args)
-        {
-            var mouseWheelDelta = args.GetCurrentPoint(this).Properties.MouseWheelDelta;
-            RightScroller.ChangeView(RightScroller.HorizontalOffset + (-1 * mouseWheelDelta), null, null, false);
-        }
-
-        private void OnKeyDown(object sender, Windows.UI.Xaml.Input.KeyRoutedEventArgs args)
+        private void OnKeyDown(object sender, KeyRoutedEventArgs args)
         {
             var result = _keyboardCommandHandler.Handle(args);
             if (result.ShouldHandle)
@@ -158,9 +153,16 @@
             }
         }
 
+        private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            var lineCountVisibility = e.NewSize.Width < MinWidthForLineCounts ? Visibility.Collapsed : Visibility.Visible;
+            LeftLineCount.Visibility = lineCountVisibility;
+            RightLineCount.Visibility = lineCountVisibility;
+        }
+
         public void Focus()
         {
-            RightTextBlock.Focus(FocusState.Programmatic);
+            Focus(FocusState.Programmatic);
         }
 
         public void SetTitles(string left, string right)
@@ -171,133 +173,344 @@
 
         public void StopRenderingAndClearCache()
         {
-            if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
-            {
-                _cancellationTokenSource.Cancel();
-            }
-
+            _cancellationTokenSource?.Cancel();
+            _cancellationTokenSource = null;
             _diff = null;
-            _renderedStartLine = 0;
-            _renderedEndLine = 0;
-
-            RenderLines(LeftTextBlock, null);
-            RenderLines(RightTextBlock, null);
-            SetContentSize(0, 0);
+            _currentChange = DiffRow.NoChange;
+            RowsListView.ItemsSource = null;
+            UpdateHeader();
+            UpdateChangeBar();
+            DrawOverview();
         }
 
-        public async void RenderDiff(string left, string right, ElementTheme theme)
+        public async void RenderDiff(string left, string right, ElementTheme theme, bool canMergeIntoLeft)
         {
-            StopRenderingAndClearCache();
+            _cancellationTokenSource?.Cancel();
+            _canMergeIntoLeft = canMergeIntoLeft;
 
-            _foregroundBrush = (theme == ElementTheme.Dark)
-                ? new SolidColorBrush(Colors.White)
-                : new SolidColorBrush(Colors.Black);
+            if (_palette.Theme != theme)
+            {
+                _palette = new DiffPalette(theme);
+                ShowLoadedRows();
+                DrawOverview();
+            }
+
+            if (_diff != null &&
+                string.Equals(_diff.LeftText, left, StringComparison.Ordinal) &&
+                string.Equals(_diff.RightText, right, StringComparison.Ordinal))
+            {
+                UpdateChangeBar();
+                return;
+            }
 
             var cancellationTokenSource = new CancellationTokenSource();
             _cancellationTokenSource = cancellationTokenSource;
 
-            var diff = await Task.Run(() => _diffRenderer.BuildDiff(left, right));
+            if (_diff == null) ChangePosition.Text = _resourceLoader.GetString("DiffViewer_ChangePosition_Comparing");
+
+            var diff = await Task.Run(() => TextDiff.Create(left, right));
 
             if (cancellationTokenSource.IsCancellationRequested) return;
 
-            _diff = diff;
-            _lineCount = Math.Min(diff.OldText.Lines.Count, diff.NewText.Lines.Count);
-
-            SetContentSize(0, _lineCount * _diffRenderer.LineHeight);
-            RenderVisibleLines();
+            ShowDiff(diff);
         }
 
-        private void RenderVisibleLines()
+        private void ShowDiff(TextDiff diff)
         {
-            if (_diff == null) return;
+            var firstVisibleRow = GetFirstVisibleRow();
 
-            var firstVisibleLine = Math.Clamp((int)(RightScroller.VerticalOffset / _diffRenderer.LineHeight), 0, _lineCount);
-            var visibleLineCount = (int)Math.Ceiling(RightScroller.ViewportHeight / _diffRenderer.LineHeight) + 1;
-            var lastVisibleLine = Math.Min(firstVisibleLine + visibleLineCount, _lineCount);
+            _diff = diff;
+            _currentChange = diff.Changes.Count == 0 ? DiffRow.NoChange : Math.Min(Math.Max(_currentChange, 0), diff.Changes.Count - 1);
 
-            if (_renderedStartLine <= Math.Max(firstVisibleLine - MinLinesAroundVisibleLines, 0) &&
-                _renderedEndLine >= Math.Min(lastVisibleLine + MinLinesAroundVisibleLines, _lineCount))
+            RowsListView.ItemsSource = diff.Rows;
+
+            UpdateHeader();
+            UpdateChangeBar();
+            DrawOverview();
+
+            RowsListView.UpdateLayout();
+
+            if (_currentChange == DiffRow.NoChange)
             {
-                return;
-            }
-
-            if (_lineCount <= MaxLinesToRenderAtOnce)
-            {
-                _renderedStartLine = 0;
-                _renderedEndLine = _lineCount;
+                ScrollToRow(firstVisibleRow);
             }
             else
             {
-                _renderedStartLine = Math.Max(firstVisibleLine - LinesToRenderAroundVisibleLines, 0);
-                _renderedEndLine = Math.Min(lastVisibleLine + LinesToRenderAroundVisibleLines, _lineCount);
+                ScrollToCurrentChange();
             }
-
-            var diffContext = _diffRenderer.GenerateDiffViewData(_diff, _renderedStartLine, _renderedEndLine - _renderedStartLine, _foregroundBrush);
-
-            RenderLines(LeftTextBlock, diffContext.Item1);
-            RenderLines(RightTextBlock, diffContext.Item2);
-
-            var contentWidth = Math.Max(LeftTextBlock.DesiredSize.Width, RightTextBlock.DesiredSize.Width);
-            SetContentSize(Math.Max(contentWidth, RightTextBlockBorder.MinWidth), _lineCount * _diffRenderer.LineHeight);
         }
 
-        private void RenderLines(RichTextBlock textBlock, RichTextBlockDiffContext diffContext)
+        private void UpdateHeader()
         {
-            textBlock.TextHighlighters.Clear();
-            textBlock.Blocks.Clear();
-            textBlock.Margin = new Thickness(0, _renderedStartLine * _diffRenderer.LineHeight, 0, 0);
+            LeftRemovedLines.Text = GetCountText("DiffViewer_RemovalCount", _diff?.RemovedLineCount ?? 0);
+            RightAddedLines.Text = GetCountText("DiffViewer_AdditionCount", _diff?.AddedLineCount ?? 0);
+            LeftLineCount.Text = GetCountText("DiffViewer_LineCount", _diff?.LeftLineCount ?? 0);
+            RightLineCount.Text = GetCountText("DiffViewer_LineCount", _diff?.RightLineCount ?? 0);
+        }
 
-            if (diffContext == null) return;
+        private string GetCountText(string resourceName, int count)
+        {
+            var format = _resourceLoader.GetString(count == 1 ? $"{resourceName}_Singular" : $"{resourceName}_Plural");
+            return string.Format(format, count.ToString("N0", CultureInfo.CurrentCulture));
+        }
 
-            foreach (var block in diffContext.Blocks)
+        private void UpdateChangeBar()
+        {
+            var changeCount = _diff?.Changes.Count ?? 0;
+            var hasCurrentChange = _currentChange != DiffRow.NoChange;
+
+            ChangePosition.Text = hasCurrentChange
+                ? string.Format(_resourceLoader.GetString("DiffViewer_ChangePosition"),
+                    (_currentChange + 1).ToString("N0", CultureInfo.CurrentCulture),
+                    changeCount.ToString("N0", CultureInfo.CurrentCulture))
+                : _resourceLoader.GetString("DiffViewer_ChangePosition_NoDifferences");
+
+            PreviousChangeButton.IsEnabled = _currentChange > 0;
+            NextChangeButton.IsEnabled = hasCurrentChange && _currentChange < changeCount - 1;
+            MergeIntoRightButton.IsEnabled = hasCurrentChange;
+            MergeIntoLeftButton.IsEnabled = hasCurrentChange;
+            MergeIntoLeftButton.Visibility = _canMergeIntoLeft ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void GoToChange(int change, bool scroll)
+        {
+            if (_diff == null || change < 0 || change >= _diff.Changes.Count) return;
+
+            _currentChange = change;
+            UpdateChangeBar();
+            ShowLoadedRows();
+
+            if (scroll) ScrollToCurrentChange();
+
+            Focus();
+        }
+
+        private void ScrollToCurrentChange()
+        {
+            ScrollToRow(_diff.Changes[_currentChange].FirstRow - RowsAboveChange);
+        }
+
+        private void ScrollToRow(int row)
+        {
+            if (_diff == null || _diff.Rows.Count == 0) return;
+            RowsListView.ScrollIntoView(_diff.Rows[Math.Max(0, Math.Min(row, _diff.Rows.Count - 1))], ScrollIntoViewAlignment.Leading);
+        }
+
+        private void ScrollBy(double distance)
+        {
+            if (_rowsScrollViewer == null) return;
+            _rowsScrollViewer.ChangeView(null, _rowsScrollViewer.VerticalOffset + distance, null);
+        }
+
+        private int GetFirstVisibleRow()
+        {
+            return RowsListView.ItemsPanelRoot is ItemsStackPanel panel ? Math.Max(panel.FirstVisibleIndex, 0) : 0;
+        }
+
+        private void RowsListView_OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+        {
+            args.Handled = true;
+
+            if (args.InRecycleQueue) return;
+
+            ShowRow(args.ItemContainer, args.Item as DiffRow, args.ItemIndex);
+        }
+
+        private void ShowLoadedRows()
+        {
+            if (_diff == null || !(RowsListView.ItemsPanelRoot is ItemsStackPanel panel) || panel.FirstCacheIndex < 0) return;
+
+            for (var i = panel.FirstCacheIndex; i <= panel.LastCacheIndex && i < _diff.Rows.Count; i++)
             {
-                textBlock.Blocks.Add(block);
+                ShowRow(RowsListView.ContainerFromIndex(i) as SelectorItem, _diff.Rows[i], i);
             }
+        }
 
-            foreach (var textHighlighter in diffContext.GetTextHighlighters())
+        private void ShowRow(SelectorItem container, DiffRow row, int index)
+        {
+            if (_diff == null || row == null || !(container?.ContentTemplateRoot is DiffRowView rowView)) return;
+
+            rowView.Show(row, _palette);
+
+            if (row.ChangeIndex == DiffRow.NoChange || row.ChangeIndex != _currentChange)
             {
-                textBlock.TextHighlighters.Add(textHighlighter);
+                rowView.ShowCurrentChangeFrame(false, false, false);
+                return;
             }
 
-            textBlock.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            var change = _diff.Changes[row.ChangeIndex];
+            rowView.ShowCurrentChangeFrame(true, index == change.FirstRow, index == change.FirstRow + change.RowCount - 1);
         }
 
-        private void SetContentSize(double minWidth, double height)
+        private void RowsListView_OnItemClick(object sender, ItemClickEventArgs e)
         {
-            LeftTextBlockBorder.MinWidth = minWidth;
-            LeftTextBlockBorder.Height = height;
-            RightTextBlockBorder.MinWidth = minWidth;
-            RightTextBlockBorder.Height = height;
+            if (e.ClickedItem is DiffRow row && row.ChangeIndex != DiffRow.NoChange)
+            {
+                GoToChange(row.ChangeIndex, scroll: false);
+            }
         }
 
-        private void RightScroller_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
+        private void RowsScrollViewer_OnViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
-            RenderVisibleLines();
+            UpdateVisiblePart();
         }
 
-        private void RightScroller_SizeChanged(object sender, SizeChangedEventArgs e)
+        private void DrawOverview()
         {
-            RenderVisibleLines();
+            OverviewCanvas.Children.Clear();
+
+            if (_diff == null || _diff.Rows.Count == 0 || OverviewCanvas.ActualHeight <= 0) return;
+
+            DrawOverviewMarks(change => change.LeftLineCount > 0, _palette.RemovedMark, 0);
+            DrawOverviewMarks(change => change.RightLineCount > 0, _palette.AddedMark, OverviewCanvas.ActualWidth / 2);
+
+            _visiblePart.Fill = _palette.VisiblePart;
+            _visiblePart.Width = OverviewCanvas.ActualWidth;
+            OverviewCanvas.Children.Add(_visiblePart);
+            UpdateVisiblePart();
         }
 
-        private void DismissButton_OnClick(object sender, RoutedEventArgs e)
+        private void DrawOverviewMarks(Func<DiffChange, bool> isShown, Brush brush, double left)
+        {
+            var rowHeight = OverviewCanvas.ActualHeight / _diff.Rows.Count;
+            Rectangle lastMark = null;
+            var lastTop = 0.0;
+            var lastBottom = 0.0;
+
+            foreach (var change in _diff.Changes)
+            {
+                if (!isShown(change)) continue;
+
+                var top = Math.Min(change.FirstRow * rowHeight, OverviewCanvas.ActualHeight - MinOverviewMarkHeight);
+                var bottom = Math.Max(top + MinOverviewMarkHeight, (change.FirstRow + change.RowCount) * rowHeight);
+
+                if (lastMark != null && top <= lastBottom)
+                {
+                    lastBottom = Math.Max(bottom, lastBottom);
+                    lastMark.Height = lastBottom - lastTop;
+                    continue;
+                }
+
+                lastMark = new Rectangle
+                {
+                    Width = OverviewCanvas.ActualWidth / 2,
+                    Height = bottom - top,
+                    Fill = brush,
+                    IsHitTestVisible = false
+                };
+                lastTop = top;
+                lastBottom = bottom;
+
+                Canvas.SetLeft(lastMark, left);
+                Canvas.SetTop(lastMark, top);
+                OverviewCanvas.Children.Add(lastMark);
+            }
+        }
+
+        private void UpdateVisiblePart()
+        {
+            if (_diff == null || _diff.Rows.Count == 0 || !(RowsListView.ItemsPanelRoot is ItemsStackPanel panel) || panel.FirstVisibleIndex < 0) return;
+
+            var rowHeight = OverviewCanvas.ActualHeight / _diff.Rows.Count;
+            _visiblePart.Height = Math.Max((panel.LastVisibleIndex - panel.FirstVisibleIndex + 1) * rowHeight, MinOverviewMarkHeight);
+            Canvas.SetTop(_visiblePart, panel.FirstVisibleIndex * rowHeight);
+        }
+
+        private void OverviewCanvas_OnSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            DrawOverview();
+        }
+
+        private void OverviewCanvas_OnPointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            OverviewCanvas.CapturePointer(e.Pointer);
+            ScrollToOverviewPosition(e);
+            e.Handled = true;
+        }
+
+        private void OverviewCanvas_OnPointerMoved(object sender, PointerRoutedEventArgs e)
+        {
+            if (e.GetCurrentPoint(OverviewCanvas).Properties.IsLeftButtonPressed) ScrollToOverviewPosition(e);
+        }
+
+        private void ScrollToOverviewPosition(PointerRoutedEventArgs e)
+        {
+            if (_diff == null || OverviewCanvas.ActualHeight <= 0) return;
+
+            var visibleRowCount = RowsListView.ItemsPanelRoot is ItemsStackPanel panel ? panel.LastVisibleIndex - panel.FirstVisibleIndex : 0;
+            var row = (int)(e.GetCurrentPoint(OverviewCanvas).Position.Y / OverviewCanvas.ActualHeight * _diff.Rows.Count);
+            ScrollToRow(row - (visibleRowCount / 2));
+        }
+
+        private void RequestMerge(bool isIntoLeft)
+        {
+            if (_diff == null || _currentChange == DiffRow.NoChange) return;
+
+            var merge = _diff.GetMerge(_diff.Changes[_currentChange], isIntoLeft);
+
+            MergeIntoRightButton.IsEnabled = false;
+            MergeIntoLeftButton.IsEnabled = false;
+            Focus();
+
+            MergeRequested?.Invoke(this, merge);
+        }
+
+        private void CopyText(string text)
+        {
+            if (text == null) return;
+
+            try
+            {
+                var dataPackage = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+                dataPackage.SetText(text.Replace("\r", Environment.NewLine));
+                Clipboard.SetContent(dataPackage);
+                NotificationCenter.Instance.PostNotification(_resourceLoader.GetString("TextEditor_NotificationMsg_FileNameOrPathCopied"), 1500);
+            }
+            catch (Exception ex)
+            {
+                LoggingService.LogError($"[{nameof(SideBySideDiffViewer)}] Failed to copy text: {ex.Message}");
+            }
+        }
+
+        private void Close()
         {
             StopRenderingAndClearCache();
             OnCloseEvent?.Invoke(this, EventArgs.Empty);
         }
 
-        private void LeftTextBlockBorder_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        private void DismissButton_OnClick(object sender, RoutedEventArgs e)
         {
-            _mouseCommandHandler.Handle(e);
-
-            e.Handled = true;
+            Close();
         }
 
-        private void RightTextBlockBorder_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        private void LeftCopyButton_OnClick(object sender, RoutedEventArgs e)
         {
-            _mouseCommandHandler.Handle(e);
+            CopyText(_diff?.LeftText);
+        }
 
-            e.Handled = true;
+        private void RightCopyButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            CopyText(_diff?.RightText);
+        }
+
+        private void PreviousChangeButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            GoToChange(_currentChange - 1, scroll: true);
+        }
+
+        private void NextChangeButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            GoToChange(_currentChange + 1, scroll: true);
+        }
+
+        private void MergeIntoRightButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            RequestMerge(isIntoLeft: false);
+        }
+
+        private void MergeIntoLeftButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            RequestMerge(isIntoLeft: true);
         }
     }
 }

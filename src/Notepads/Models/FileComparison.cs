@@ -1,13 +1,15 @@
 ﻿namespace Notepads.Models
 {
+    using System;
+    using System.Threading.Tasks;
+    using Notepads.Controls.DiffViewer;
+
     public sealed class FileComparison
     {
-        public string FirstTitle { get; set; }
+        public ComparedText First { get; set; }
 
-        public string FirstText { get; set; }
+        public ComparedText Second { get; set; }
 
-        public string SecondTitle { get; set; }
-
-        public string SecondText { get; set; }
+        public Func<TextMerge, Task> MergeAsync { get; set; }
     }
 }

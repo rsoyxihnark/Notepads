@@ -224,14 +224,17 @@
     <Compile Include="Core\TextEditorTransferService.cs" />
     <Compile Include="Controls\FindAndReplace\FindAndReplaceEventArgs.cs" />
     <Compile Include="Core\SessionDataModels\TextEditorSessionData.cs" />
-    <Compile Include="Controls\DiffViewer\BrushFactory.cs" />
-    <Compile Include="Controls\DiffViewer\RichTextBlockDiffContext.cs" />
+    <Compile Include="Controls\DiffViewer\DiffChange.cs" />
+    <Compile Include="Controls\DiffViewer\DiffPalette.cs" />
+    <Compile Include="Controls\DiffViewer\DiffRow.cs" />
+    <Compile Include="Controls\DiffViewer\DiffRowView.cs" />
+    <Compile Include="Controls\DiffViewer\DiffSpan.cs" />
     <Compile Include="Controls\DiffViewer\SideBySideDiffViewer.xaml.cs">
       <DependentUpon>SideBySideDiffViewer.xaml</DependentUpon>
     </Compile>
     <Compile Include="Controls\DiffViewer\ISideBySideDiffViewer.cs" />
-    <Compile Include="Controls\DiffViewer\ScrollViewerSynchronizer.cs" />
-    <Compile Include="Controls\DiffViewer\RichTextBlockDiffRenderer.cs" />
+    <Compile Include="Controls\DiffViewer\TextDiff.cs" />
+    <Compile Include="Controls\DiffViewer\TextMerge.cs" />
     <Compile Include="Views\MainPage\NotepadsMainPage.MainMenu.cs" />
     <Compile Include="Views\MainPage\NotepadsMainPage.Notification.cs" />
     <Compile Include="Views\MainPage\NotepadsMainPage.Theme.cs" />
@@ -272,6 +275,7 @@
     <Compile Include="Controls\Dialog\NotepadsDialog.cs" />
     <Compile Include="Utilities\SessionUtility.cs" />
     <Compile Include="Models\TextFile.cs" />
+    <Compile Include="Models\ComparedText.cs" />
     <Compile Include="Models\FileComparison.cs" />
     <Compile Include="Extensions\StringExtensions.cs" />
     <Compile Include="Utilities\ThreadUtility.cs" />

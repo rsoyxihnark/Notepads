@@ -4,123 +4,313 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:diffViewer="using:Notepads.Controls.DiffViewer"
     mc:Ignorable="d"
+    IsTabStop="True"
+    UseSystemFocusVisuals="False"
     Background="{ThemeResource SystemControlForegroundTransparentBrush}">
 
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="RightBoxBackgroundThemeBrush"
-                                     Opacity="0.25"
-                                     Color="White"/>
-                    <SolidColorBrush x:Key="HeaderBackgroundThemeBrush"
-                                     Opacity="0.35"
-                                     Color="LightGray"/>
+                    <SolidColorBrush x:Key="DiffBarBackgroundThemeBrush" Color="#14000000"/>
+                    <SolidColorBrush x:Key="DiffButtonBackgroundThemeBrush" Color="#0F000000"/>
+                    <SolidColorBrush x:Key="DiffRemovedForegroundThemeBrush" Color="#C8402F"/>
+                    <SolidColorBrush x:Key="DiffAddedForegroundThemeBrush" Color="#12806C"/>
+                    <SolidColorBrush x:Key="DiffOverviewBackgroundThemeBrush" Color="#0A000000"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="RightBoxBackgroundThemeBrush"
-                                  Opacity="0.15"
-                                  Color="Black"/>
-                    <SolidColorBrush x:Key="HeaderBackgroundThemeBrush"
-                                     Opacity="0.2"
-                                     Color="Black"/>
+                    <SolidColorBrush x:Key="DiffBarBackgroundThemeBrush" Color="#33000000"/>
+                    <SolidColorBrush x:Key="DiffButtonBackgroundThemeBrush" Color="#14FFFFFF"/>
+                    <SolidColorBrush x:Key="DiffRemovedForegroundThemeBrush" Color="#F08A80"/>
+                    <SolidColorBrush x:Key="DiffAddedForegroundThemeBrush" Color="#4CC9B0"/>
+                    <SolidColorBrush x:Key="DiffOverviewBackgroundThemeBrush" Color="#26000000"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
-                    <SolidColorBrush x:Key="RightBoxBackgroundThemeBrush"
-                                     Color="{ThemeResource SystemColorHighlightColor}"/>
-                    <SolidColorBrush x:Key="HeaderBackgroundThemeBrush"
-                                     Color="{ThemeResource SystemColorHighlightColor}"/>
+                    <SolidColorBrush x:Key="DiffBarBackgroundThemeBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+                    <SolidColorBrush x:Key="DiffButtonBackgroundThemeBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
+                    <SolidColorBrush x:Key="DiffRemovedForegroundThemeBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                    <SolidColorBrush x:Key="DiffAddedForegroundThemeBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                    <SolidColorBrush x:Key="DiffOverviewBackgroundThemeBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
-        </ResourceDictionary>
 
+            <SolidColorBrush x:Key="ButtonRevealBackgroundDisabled" Color="Transparent"/>
+
+            <Style x:Key="DiffRowContainerStyle" TargetType="ListViewItem">
+                <Setter Property="IsTabStop" Value="False"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0"/>
+                <Setter Property="MinHeight" Value="0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListViewItem">
+                            <ContentPresenter Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
+
     <Grid x:Name="LayoutRoot">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" MinHeight="40"/>
+            <RowDefinition Height="40"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="48"/>
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="18"/>
         </Grid.ColumnDefinitions>
 
-        <Grid Column="0">
+        <Grid Grid.Row="0" Grid.Column="0" Background="{ThemeResource DiffBarBackgroundThemeBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-            <Grid.RowDefinitions>
-                <RowDefinition Height="25"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
+            <Grid Grid.Column="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-            <Grid Row="0" Background="{ThemeResource HeaderBackgroundThemeBrush}">
-                <TextBlock x:Name="LeftTitle"
-                           Grid.Row="0"
-                           x:Uid="DiffViewer_Header_OldTextTittle"
-                           FontStyle="Italic"
-                           Margin="40,0,40,0"
-                           TextTrimming="CharacterEllipsis"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center">
-                </TextBlock>
                 <Button x:Name="DismissButton"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Left"
-                        IsTabStop="False"
+                        Grid.Column="0"
+                        Width="40"
+                        Height="40"
                         Padding="0"
-                        Height="25"
-                        Width="32"
+                        IsTabStop="False"
                         FontSize="12"
+                        FontFamily="Segoe MDL2 Assets"
                         Style="{StaticResource DismissButtonStyle}"
-                        Content="&#xE894;" 
-                        FontFamily="Segoe MDL2 Assets">
+                        Content="&#xE894;">
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Escape"/>
                     </Button.KeyboardAccelerators>
                 </Button>
+
+                <TextBlock x:Name="LeftTitle"
+                           x:Uid="DiffViewer_Header_OldTextTittle"
+                           Grid.Column="1"
+                           Margin="4,6,12,6"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets"
+                              FontSize="10"
+                              Foreground="{ThemeResource DiffRemovedForegroundThemeBrush}"
+                              Glyph="&#xE738;"/>
+                    <TextBlock x:Name="LeftRemovedLines"
+                               Margin="6,0,0,0"
+                               FontSize="13"
+                               Foreground="{ThemeResource DiffRemovedForegroundThemeBrush}"/>
+                </StackPanel>
+
+                <TextBlock x:Name="LeftLineCount"
+                           Grid.Column="3"
+                           Margin="0,0,4,0"
+                           FontSize="13"
+                           Opacity="0.7"
+                           VerticalAlignment="Center"/>
+
+                <Button x:Name="LeftCopyButton"
+                        x:Uid="DiffViewer_CopyButton"
+                        Grid.Column="4"
+                        Margin="0,0,4,0"
+                        FontSize="13"
+                        Height="32"
+                        Padding="10,0,10,0"
+                        IsTabStop="False"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        Style="{ThemeResource ButtonRevealStyle}"/>
             </Grid>
 
-            <ScrollViewer Name="LeftScroller"
-                              Grid.Row="1"
-                              IsTabStop="False"
-                              Padding="6, 0, 8, 6"
-                              HorizontalScrollBarVisibility="Hidden"
-                              VerticalScrollBarVisibility="Hidden">
-                <Border Name="LeftTextBlockBorder" Background="Transparent">
-                    <RichTextBlock Name="LeftTextBlock"
-                                   VerticalAlignment="Top"
-                                   FontFamily="Consolas"/>
-                </Border>
-            </ScrollViewer>
-        </Grid>
+            <Grid Grid.Column="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-        <Grid Column="1" Background="{ThemeResource RightBoxBackgroundThemeBrush}">
-
-            <Grid.RowDefinitions>
-                <RowDefinition Height="25"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-
-            <Grid Row="0" Background="{ThemeResource HeaderBackgroundThemeBrush}">
                 <TextBlock x:Name="RightTitle"
-                           Grid.Row="0"
                            x:Uid="DiffViewer_Header_NewTextTittle"
-                           FontStyle="Italic"
-                           Margin="8,0,8,0"
-                           TextTrimming="CharacterEllipsis"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center">
-                </TextBlock>
-            </Grid>
+                           Grid.Column="1"
+                           Margin="14,6,12,6"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center"/>
 
-            <ScrollViewer Name="RightScroller"
-                          Grid.Row="1"
-                          IsTabStop="False"
-                          Padding="6, 0, 8, 6"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Auto">
-                <Border Name="RightTextBlockBorder" Background="Transparent">
-                    <RichTextBlock Name="RightTextBlock"
-                                   VerticalAlignment="Top"
-                                   FontFamily="Consolas"/>
-                </Border>
-            </ScrollViewer>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets"
+                              FontSize="10"
+                              Foreground="{ThemeResource DiffAddedForegroundThemeBrush}"
+                              Glyph="&#xE710;"/>
+                    <TextBlock x:Name="RightAddedLines"
+                               Margin="6,0,0,0"
+                               FontSize="13"
+                               Foreground="{ThemeResource DiffAddedForegroundThemeBrush}"/>
+                </StackPanel>
+
+                <TextBlock x:Name="RightLineCount"
+                           Grid.Column="3"
+                           Margin="0,0,4,0"
+                           FontSize="13"
+                           Opacity="0.7"
+                           VerticalAlignment="Center"/>
+
+                <Button x:Name="RightCopyButton"
+                        x:Uid="DiffViewer_CopyButton"
+                        Grid.Column="4"
+                        Margin="0,0,4,0"
+                        FontSize="13"
+                        Height="32"
+                        Padding="10,0,10,0"
+                        IsTabStop="False"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        Style="{ThemeResource ButtonRevealStyle}"/>
+            </Grid>
         </Grid>
+
+        <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock x:Name="ChangePosition"
+                       MinWidth="110"
+                       Margin="14,0,14,0"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"/>
+
+            <Button x:Name="PreviousChangeButton"
+                    Height="32"
+                    Padding="12,0,12,0"
+                    Margin="0,0,4,0"
+                    IsTabStop="False"
+                    BorderThickness="0"
+                    Background="{ThemeResource DiffButtonBackgroundThemeBrush}"
+                    Style="{ThemeResource ButtonRevealStyle}">
+                <StackPanel Orientation="Horizontal">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="12" Glyph="&#xE74A;"/>
+                    <TextBlock x:Uid="DiffViewer_PreviousChangeButtonText" Margin="8,0,0,0" FontSize="13" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="NextChangeButton"
+                    Height="32"
+                    Padding="12,0,12,0"
+                    Margin="0,0,4,0"
+                    IsTabStop="False"
+                    BorderThickness="0"
+                    Background="{ThemeResource DiffButtonBackgroundThemeBrush}"
+                    Style="{ThemeResource ButtonRevealStyle}">
+                <StackPanel Orientation="Horizontal">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="12" Glyph="&#xE74B;"/>
+                    <TextBlock x:Uid="DiffViewer_NextChangeButtonText" Margin="8,0,0,0" FontSize="13" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <ListView x:Name="RowsListView"
+                  Grid.Row="2"
+                  Grid.Column="0"
+                  Padding="0"
+                  IsTabStop="False"
+                  SelectionMode="None"
+                  IsItemClickEnabled="True"
+                  ItemContainerStyle="{StaticResource DiffRowContainerStyle}"
+                  ScrollViewer.HorizontalScrollMode="Disabled"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListView.ItemContainerTransitions>
+                <TransitionCollection/>
+            </ListView.ItemContainerTransitions>
+            <ListView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsStackPanel/>
+                </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <diffViewer:DiffRowView/>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <Grid Grid.Row="3" Grid.Column="0" Background="{ThemeResource DiffBarBackgroundThemeBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="MergeIntoRightButton"
+                    Grid.Column="0"
+                    Height="32"
+                    Padding="16,0,16,0"
+                    Margin="0,0,6,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    IsTabStop="False"
+                    BorderThickness="0"
+                    CornerRadius="4"
+                    Foreground="White"
+                    Background="#C8402F">
+                <Button.Resources>
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#D9533F"/>
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#A83425"/>
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="White"/>
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="White"/>
+                </Button.Resources>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Uid="DiffViewer_MergeButtonText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="10,0,0,0" Glyph="&#xE76C;"/>
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="MergeIntoLeftButton"
+                    Grid.Column="1"
+                    Height="32"
+                    Padding="16,0,16,0"
+                    Margin="6,0,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    IsTabStop="False"
+                    BorderThickness="0"
+                    CornerRadius="4"
+                    Foreground="White"
+                    Background="#12806C">
+                <Button.Resources>
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#17957E"/>
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#0E6657"/>
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="White"/>
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="White"/>
+                </Button.Resources>
+                <StackPanel Orientation="Horizontal">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,10,0" Glyph="&#xE76B;"/>
+                    <TextBlock x:Uid="DiffViewer_MergeButtonText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <Canvas x:Name="OverviewCanvas"
+                Grid.Row="0"
+                Grid.RowSpan="4"
+                Grid.Column="1"
+                Background="{ThemeResource DiffOverviewBackgroundThemeBrush}"/>
     </Grid>
 </UserControl>

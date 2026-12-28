@@ -6,6 +6,7 @@
     using System.Threading;
     using System.Threading.Tasks;
     using Notepads.Commands;
+    using Notepads.Controls.DiffViewer;
     using Notepads.Controls.FindAndReplace;
     using Notepads.Controls.GoTo;
     using Notepads.Extensions;
@@ -261,6 +262,7 @@
             if (SideBySideDiffViewer != null)
             {
                 SideBySideDiffViewer.OnCloseEvent -= SideBySideDiffViewer_OnCloseEvent;
+                SideBySideDiffViewer.MergeRequested -= SideBySideDiffViewer_OnMergeRequested;
                 SideBySideDiffViewer.Dispose();
                 UnloadObject(SideBySideDiffViewer);
             }
@@ -401,6 +403,8 @@
             StartCheckingFileStatusPeriodically();
 
             TextEditorCore.TryInsertNewLogEntry();
+
+            if (Mode == TextEditorMode.DiffPreview) RenderSideBySideDiff(ThemeSettingsService.ThemeMode);
         }
 
         private void TextEditor_Unloaded(object sender, RoutedEventArgs e)
@@ -721,16 +725,37 @@
 
         private void RenderSideBySideDiff(ElementTheme theme)
         {
-            SideBySideDiffViewer.SetTitles(_fileComparison?.FirstTitle, _fileComparison?.SecondTitle);
+            SideBySideDiffViewer.SetTitles(_fileComparison?.First.Title, _fileComparison?.Second.Title);
 
             if (_fileComparison == null)
             {
-                SideBySideDiffViewer.RenderDiff(LastSavedSnapshot.Content, TextEditorCore.GetText(), theme);
+                SideBySideDiffViewer.RenderDiff(LastSavedSnapshot.Content, TextEditorCore.GetText(), theme, canMergeIntoLeft: false);
             }
             else
             {
-                SideBySideDiffViewer.RenderDiff(_fileComparison.FirstText, _fileComparison.SecondText, theme);
+                SideBySideDiffViewer.RenderDiff(_fileComparison.First.GetText(), _fileComparison.Second.GetText(), theme, canMergeIntoLeft: true);
             }
+        }
+
+        private async void SideBySideDiffViewer_OnMergeRequested(object sender, TextMerge merge)
+        {
+            if (_fileComparison != null)
+            {
+                await _fileComparison.MergeAsync(merge);
+            }
+            else if (!merge.IsIntoLeft)
+            {
+                TryMerge(merge);
+            }
+
+            if (Mode == TextEditorMode.DiffPreview) RenderSideBySideDiff(ThemeSettingsService.ThemeMode);
+        }
+
+        public bool TryMerge(TextMerge merge)
+        {
+            if (!string.Equals(GetText(), merge.TargetText, StringComparison.Ordinal)) return false;
+            TextEditorCore.ReplaceText(merge.Start, merge.Length, merge.NewText);
+            return true;
         }
 
         public void CloseSideBySideDiffViewer()
@@ -955,6 +980,7 @@
             FindName("SideBySideDiffViewer");
             SideBySideDiffViewer.Visibility = Visibility.Collapsed;
             SideBySideDiffViewer.OnCloseEvent += SideBySideDiffViewer_OnCloseEvent;
+            SideBySideDiffViewer.MergeRequested += SideBySideDiffViewer_OnMergeRequested;
         }
 
         private void SideBySideDiffViewer_OnCloseEvent(object sender, EventArgs e)

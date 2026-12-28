@@ -10,6 +10,7 @@
     using Windows.Storage;
     using Windows.UI.Xaml.Controls;
     using Notepads.Controls.Dialog;
+    using Notepads.Controls.DiffViewer;
     using Notepads.Controls.FilePicker;
     using Notepads.Controls.Print;
     using Notepads.Controls.TextEditor;
@@ -163,32 +164,32 @@
 
             try
             {
-                var firstText = file == null ? firstTab.GetText() : await ReadTextToCompareAsync(file);
-                var firstPath = file?.Path ?? GetTitleToCompare(firstTab);
+                var first = await GetTextToCompareAsync(file, firstTab);
 
                 file = compareFilesDialog.SecondFile;
-                var secondText = file == null ? secondTab.GetText() : await ReadTextToCompareAsync(file);
-                var secondPath = file?.Path ?? GetTitleToCompare(secondTab);
+                var second = await GetTextToCompareAsync(file, secondTab);
 
-                if (string.Equals(firstText, secondText, StringComparison.Ordinal))
+                if (string.Equals(first.GetText(), second.GetText(), StringComparison.Ordinal))
                 {
                     NotepadsCore.FocusOnSelectedTextEditor();
                     NotificationCenter.Instance.PostNotification(_resourceLoader.GetString("CompareFiles_NotificationMsg_NoDifferences"), 2500);
                     return;
                 }
 
-                var firstName = Path.GetFileName(firstPath);
-                var secondName = Path.GetFileName(secondPath);
-                var haveSameName = string.Equals(firstName, secondName, StringComparison.OrdinalIgnoreCase);
+                var firstName = Path.GetFileName(first.Path);
+                var secondName = Path.GetFileName(second.Path);
+
+                if (!string.Equals(firstName, secondName, StringComparison.OrdinalIgnoreCase))
+                {
+                    first.Title = firstName;
+                    second.Title = secondName;
+                }
+
+                var fileComparison = new FileComparison { First = first, Second = second };
+                fileComparison.MergeAsync = merge => MergeAsync(textEditor, merge.IsIntoLeft ? first : second, merge);
 
                 NotepadsCore.SwitchTo(textEditor);
-                textEditor.OpenSideBySideDiffViewer(new FileComparison
-                {
-                    FirstTitle = haveSameName ? firstPath : firstName,
-                    FirstText = firstText,
-                    SecondTitle = haveSameName ? secondPath : secondName,
-                    SecondText = secondText
-                });
+                textEditor.OpenSideBySideDiffViewer(fileComparison);
             }
             catch (Exception ex)
             {
@@ -226,14 +227,54 @@
             return tab?.EditingFilePath ?? tab?.DisplayName;
         }
 
-        private async Task<string> ReadTextToCompareAsync(StorageFile file)
+        private async Task<ComparedText> GetTextToCompareAsync(StorageFile file, ITextEditor tab)
         {
-            var openedEditor = NotepadsCore.GetTextEditor(file);
-            if (openedEditor != null) return openedEditor.GetText();
+            if (file != null) tab = NotepadsCore.GetTextEditor(file);
+            if (tab != null) return new ComparedText(GetTitleToCompare(tab), tab.GetText(), tab, tab.EditingFile);
 
             char? nullCharacterSymbol = null;
             var textFile = await FileSystemUtility.ReadFileAsync(file);
-            return NullCharacterUtility.Hide(LineEndingUtility.ApplyLineEnding(textFile.Content, LineEnding.Cr), ref nullCharacterSymbol);
+            var text = NullCharacterUtility.Hide(LineEndingUtility.ApplyLineEnding(textFile.Content, LineEnding.Cr), ref nullCharacterSymbol);
+            return new ComparedText(file.Path, text, null, file);
+        }
+
+        private async Task MergeAsync(ITextEditor comparingTab, ComparedText target, TextMerge merge)
+        {
+            try
+            {
+                if (!await TryOpenTabToMergeIntoAsync(comparingTab, target))
+                {
+                    NotificationCenter.Instance.PostNotification(_resourceLoader.GetString("CompareFiles_NotificationMsg_TabClosed"), 3500);
+                    return;
+                }
+
+                NotificationCenter.Instance.PostNotification(target.Tab.TryMerge(merge)
+                    ? string.Format(_resourceLoader.GetString("CompareFiles_NotificationMsg_Merged"), target.Tab.DisplayName)
+                    : _resourceLoader.GetString("CompareFiles_NotificationMsg_TextChanged"), 2500);
+            }
+            catch (Exception ex)
+            {
+                var fileOpenErrorDialog = new FileOpenErrorDialog(target.Path, ex.Message);
+                await DialogManager.OpenDialogAsync(fileOpenErrorDialog, awaitPreviousDialog: false);
+            }
+        }
+
+        private async Task<bool> TryOpenTabToMergeIntoAsync(ITextEditor comparingTab, ComparedText target)
+        {
+            if (target.Tab != null && NotepadsCore.GetAllTextEditors().Contains(target.Tab)) return true;
+            if (target.File == null) return false;
+
+            var tab = NotepadsCore.GetTextEditor(target.File);
+
+            if (tab == null)
+            {
+                tab = await NotepadsCore.CreateTextEditorAsync(Guid.NewGuid(), target.File);
+                NotepadsCore.OpenTextEditor(tab, NotepadsCore.GetNumberOfOpenedTextEditors());
+                NotepadsCore.SwitchTo(comparingTab);
+            }
+
+            target.Tab = tab;
+            return true;
         }
 
         private void TrackFileExtensionIfNotSupported(StorageFile file)

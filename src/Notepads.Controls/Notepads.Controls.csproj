@@ -276,6 +276,7 @@
     <Compile Include="SetsView\SetsView.Properties.cs" />
     <Compile Include="SetsView\SetsViewItem.cs" />
     <Compile Include="SetsView\SetsViewItem.Properties.cs" />
+    <Compile Include="SetsView\SetsWidthCalculator.cs" />
     <Compile Include="SetsView\SetsWidthMode.cs" />
     <EmbeddedResource Include="Properties\Notepads.Controls.rd.xml" />
   </ItemGroup>

@@ -232,12 +232,14 @@ namespace Notepads.Controls
             setItem.DoubleTapped -= SetsViewItem_DoubleTapped;
             setItem.PointerEntered -= SetItem_PointerEntered;
             setItem.PointerExited -= SetItem_PointerExited;
+            setItem.HeaderChanged -= SetsViewItem_HeaderChanged;
             setItem.Loaded += SetsViewItem_Loaded;
             setItem.Closing += SetsViewItem_Closing;
             setItem.Tapped += SetsViewItem_Tapped;
             setItem.DoubleTapped += SetsViewItem_DoubleTapped;
             setItem.PointerEntered += SetItem_PointerEntered;
             setItem.PointerExited += SetItem_PointerExited;
+            setItem.HeaderChanged += SetsViewItem_HeaderChanged;
 
             if (setItem.Header == null)
             {
@@ -266,6 +268,11 @@ namespace Notepads.Controls
                 };
                 setItem.SetBinding(SetsViewItem.IsClosableProperty, iscloseablebinding);
             }
+        }
+
+        private void SetsViewItem_HeaderChanged(object sender, EventArgs e)
+        {
+            SetsView_SizeChanged(this, null);
         }
 
         private void SetItem_PointerEntered(object sender, PointerRoutedEventArgs e)

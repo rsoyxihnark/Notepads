@@ -2,6 +2,7 @@
 
 namespace Notepads.Controls
 {
+    using System;
     using Windows.UI.Xaml;
     using Windows.UI.Xaml.Controls;
     using Windows.UI.Xaml.Media;
@@ -15,7 +16,12 @@ namespace Notepads.Controls
         }
 
         public static readonly DependencyProperty HeaderProperty =
-            DependencyProperty.Register(nameof(Header), typeof(object), typeof(SetsViewItem), new PropertyMetadata(null));
+            DependencyProperty.Register(nameof(Header), typeof(object), typeof(SetsViewItem), new PropertyMetadata(null, OnHeaderPropertyChanged));
+
+        private static void OnHeaderPropertyChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+        {
+            if (sender is SetsViewItem setItem) setItem.HeaderChanged?.Invoke(setItem, EventArgs.Empty);
+        }
 
         public IconElement Icon
         {
