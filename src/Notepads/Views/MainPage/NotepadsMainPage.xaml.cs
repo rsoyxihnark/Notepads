@@ -115,7 +115,7 @@
             }
             else
             {
-                Window.Current.SizeChanged += WindowSizeChanged;
+                InitializeViewModes();
                 Window.Current.VisibilityChanged += WindowVisibilityChangedEventHandler;
             }
         }

@@ -271,6 +271,26 @@
                                                    VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
+
+                                <Button x:Name="CompareFilesButton"
+                                        IsTabStop="False"
+                                        AllowFocusOnInteraction="False"
+                                        Height="32"
+                                        Padding="12,0,12,0"
+                                        BorderThickness="0"
+                                        Background="Transparent"
+                                        Style="{ThemeResource ButtonRevealStyle}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <FontIcon FontFamily="Segoe MDL2 Assets"
+                                                  FontSize="14"
+                                                  Glyph="&#xE89F;" />
+                                        <TextBlock x:Name="CompareFilesButtonText"
+                                                   x:Uid="ToolBar_Button_CompareFiles"
+                                                   Margin="8,0,0,0"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </controls:SetsView.SetsContentHeader>
 

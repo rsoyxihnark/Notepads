@@ -4,12 +4,13 @@
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using DiffPlex.DiffBuilder.Model;
     using Notepads.Commands;
     using Notepads.Extensions;
     using Notepads.Services;
+    using Windows.Foundation;
     using Windows.System;
     using Windows.UI;
-    using Windows.UI.Core;
     using Windows.UI.Xaml;
     using Windows.UI.Xaml.Controls;
     using Windows.UI.Xaml.Input;
@@ -24,7 +25,17 @@
         private readonly ICommandHandler<KeyRoutedEventArgs> _keyboardCommandHandler;
         private readonly ICommandHandler<PointerRoutedEventArgs> _mouseCommandHandler;
 
+        private const int MaxLinesToRenderAtOnce = 500;
+        private const int LinesToRenderAroundVisibleLines = 150;
+        private const int MinLinesAroundVisibleLines = 50;
+
         private CancellationTokenSource _cancellationTokenSource;
+
+        private SideBySideDiffModel _diff;
+        private SolidColorBrush _foregroundBrush;
+        private int _lineCount;
+        private int _renderedStartLine;
+        private int _renderedEndLine;
 
         private readonly ScrollViewerSynchronizer _scrollSynchronizer;
 
@@ -51,6 +62,9 @@
             LeftTextBlockBorder.PointerWheelChanged += LeftTextBlockBorder_PointerWheelChanged;
             RightTextBlockBorder.PointerWheelChanged += RightTextBlockBorder_PointerWheelChanged;
 
+            RightScroller.ViewChanged += RightScroller_ViewChanged;
+            RightScroller.SizeChanged += RightScroller_SizeChanged;
+
             ThemeSettingsService.OnAccentColorChanged += ThemeSettingsService_OnAccentColorChanged;
 
             DismissButton.Click += DismissButton_OnClick;
@@ -76,6 +90,9 @@
 
             LeftTextBlockBorder.PointerWheelChanged -= LeftTextBlockBorder_PointerWheelChanged;
             RightTextBlockBorder.PointerWheelChanged -= RightTextBlockBorder_PointerWheelChanged;
+
+            RightScroller.ViewChanged -= RightScroller_ViewChanged;
+            RightScroller.SizeChanged -= RightScroller_SizeChanged;
 
             _scrollSynchronizer.Dispose();
         }
@@ -159,139 +176,108 @@
                 _cancellationTokenSource.Cancel();
             }
 
-            LeftTextBlock.TextHighlighters.Clear();
-            LeftTextBlock.Blocks.Clear();
-            RightTextBlock.TextHighlighters.Clear();
-            RightTextBlock.Blocks.Clear();
+            _diff = null;
+            _renderedStartLine = 0;
+            _renderedEndLine = 0;
+
+            RenderLines(LeftTextBlock, null);
+            RenderLines(RightTextBlock, null);
+            SetContentSize(0, 0);
         }
 
-        public void RenderDiff(string left, string right, ElementTheme theme)
+        public async void RenderDiff(string left, string right, ElementTheme theme)
         {
             StopRenderingAndClearCache();
 
-            var foregroundBrush = (theme == ElementTheme.Dark)
+            _foregroundBrush = (theme == ElementTheme.Dark)
                 ? new SolidColorBrush(Colors.White)
                 : new SolidColorBrush(Colors.Black);
 
-            var diffContext = _diffRenderer.GenerateDiffViewData(left, right, foregroundBrush);
-            var leftContext = diffContext.Item1;
-            var rightContext = diffContext.Item2;
-            var leftHighlighters = leftContext.GetTextHighlighters();
-            var rightHighlighters = rightContext.GetTextHighlighters();
-
-            CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
-
-            Task.Factory.StartNew(async () =>
-            {
-                var leftCount = leftContext.Blocks.Count;
-                var rightCount = rightContext.Blocks.Count;
-
-                var leftStartIndex = 0;
-                var rightStartIndex = 0;
-                var threshold = 1;
-
-                while (true)
-                {
-                    Thread.Sleep(10);
-                    if (leftStartIndex < leftCount)
-                    {
-                        var end = leftStartIndex + threshold;
-                        if (end >= leftCount) end = leftCount;
-                        var start = leftStartIndex;
-
-                        await Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
-                        {
-                            for (int x = start; x < end; x++)
-                            {
-                                if (cancellationTokenSource.IsCancellationRequested) return;
-                                LeftTextBlock.Blocks.Add(leftContext.Blocks[x]);
-                            }
-                        });
-                    }
-
-                    if (rightStartIndex < rightCount)
-                    {
-                        var end = rightStartIndex + threshold;
-                        if (end >= rightCount) end = rightCount;
-                        var start = rightStartIndex;
-
-                        await Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
-                        {
-                            for (int x = start; x < end; x++)
-                            {
-                                if (cancellationTokenSource.IsCancellationRequested) return;
-                                RightTextBlock.Blocks.Add(rightContext.Blocks[x]);
-                            }
-                        });
-                    }
-
-                    leftStartIndex += threshold;
-                    rightStartIndex += threshold;
-                    threshold *= 5;
-
-                    if (leftStartIndex >= leftCount && rightStartIndex >= rightCount)
-                    {
-                        break;
-                    }
-                }
-            }, cancellationTokenSource.Token);
-
-            Task.Factory.StartNew(async () =>
-            {
-                var leftCount = leftHighlighters.Count;
-                var rightCount = rightHighlighters.Count;
-
-                var leftStartIndex = 0;
-                var rightStartIndex = 0;
-                var threshold = 5;
-
-                while (true)
-                {
-                    Thread.Sleep(10);
-                    if (leftStartIndex < leftCount)
-                    {
-                        var end = leftStartIndex + threshold;
-                        if (end >= leftCount) end = leftCount;
-                        var start = leftStartIndex;
-
-                        await Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
-                        {
-                            for (int x = start; x < end; x++)
-                            {
-                                if (cancellationTokenSource.IsCancellationRequested) return;
-                                LeftTextBlock.TextHighlighters.Add(leftHighlighters[x]);
-                            }
-                        });
-                    }
-
-                    if (rightStartIndex < rightCount)
-                    {
-                        var end = rightStartIndex + threshold;
-                        if (end >= rightCount) end = rightCount;
-                        var start = rightStartIndex;
-
-                        await Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
-                        {
-                            for (int x = start; x < end; x++)
-                            {
-                                if (cancellationTokenSource.IsCancellationRequested) return;
-                                RightTextBlock.TextHighlighters.Add(rightHighlighters[x]);
-                            }
-                        });
-                    }
-
-                    leftStartIndex += threshold;
-                    rightStartIndex += threshold;
-                    threshold *= 5;
-
-                    if (leftStartIndex >= leftCount && rightStartIndex >= rightCount)
-                    {
-                        break;
-                    }
-                }
-            }, cancellationTokenSource.Token);
-
+            var cancellationTokenSource = new CancellationTokenSource();
             _cancellationTokenSource = cancellationTokenSource;
+
+            var diff = await Task.Run(() => _diffRenderer.BuildDiff(left, right));
+
+            if (cancellationTokenSource.IsCancellationRequested) return;
+
+            _diff = diff;
+            _lineCount = Math.Min(diff.OldText.Lines.Count, diff.NewText.Lines.Count);
+
+            SetContentSize(0, _lineCount * _diffRenderer.LineHeight);
+            RenderVisibleLines();
+        }
+
+        private void RenderVisibleLines()
+        {
+            if (_diff == null) return;
+
+            var firstVisibleLine = Math.Clamp((int)(RightScroller.VerticalOffset / _diffRenderer.LineHeight), 0, _lineCount);
+            var visibleLineCount = (int)Math.Ceiling(RightScroller.ViewportHeight / _diffRenderer.LineHeight) + 1;
+            var lastVisibleLine = Math.Min(firstVisibleLine + visibleLineCount, _lineCount);
+
+            if (_renderedStartLine <= Math.Max(firstVisibleLine - MinLinesAroundVisibleLines, 0) &&
+                _renderedEndLine >= Math.Min(lastVisibleLine + MinLinesAroundVisibleLines, _lineCount))
+            {
+                return;
+            }
+
+            if (_lineCount <= MaxLinesToRenderAtOnce)
+            {
+                _renderedStartLine = 0;
+                _renderedEndLine = _lineCount;
+            }
+            else
+            {
+                _renderedStartLine = Math.Max(firstVisibleLine - LinesToRenderAroundVisibleLines, 0);
+                _renderedEndLine = Math.Min(lastVisibleLine + LinesToRenderAroundVisibleLines, _lineCount);
+            }
+
+            var diffContext = _diffRenderer.GenerateDiffViewData(_diff, _renderedStartLine, _renderedEndLine - _renderedStartLine, _foregroundBrush);
+
+            RenderLines(LeftTextBlock, diffContext.Item1);
+            RenderLines(RightTextBlock, diffContext.Item2);
+
+            var contentWidth = Math.Max(LeftTextBlock.DesiredSize.Width, RightTextBlock.DesiredSize.Width);
+            SetContentSize(Math.Max(contentWidth, RightTextBlockBorder.MinWidth), _lineCount * _diffRenderer.LineHeight);
+        }
+
+        private void RenderLines(RichTextBlock textBlock, RichTextBlockDiffContext diffContext)
+        {
+            textBlock.TextHighlighters.Clear();
+            textBlock.Blocks.Clear();
+            textBlock.Margin = new Thickness(0, _renderedStartLine * _diffRenderer.LineHeight, 0, 0);
+
+            if (diffContext == null) return;
+
+            foreach (var block in diffContext.Blocks)
+            {
+                textBlock.Blocks.Add(block);
+            }
+
+            foreach (var textHighlighter in diffContext.GetTextHighlighters())
+            {
+                textBlock.TextHighlighters.Add(textHighlighter);
+            }
+
+            textBlock.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        }
+
+        private void SetContentSize(double minWidth, double height)
+        {
+            LeftTextBlockBorder.MinWidth = minWidth;
+            LeftTextBlockBorder.Height = height;
+            RightTextBlockBorder.MinWidth = minWidth;
+            RightTextBlockBorder.Height = height;
+        }
+
+        private void RightScroller_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
+        {
+            RenderVisibleLines();
+        }
+
+        private void RightScroller_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            RenderVisibleLines();
         }
 
         private void DismissButton_OnClick(object sender, RoutedEventArgs e)

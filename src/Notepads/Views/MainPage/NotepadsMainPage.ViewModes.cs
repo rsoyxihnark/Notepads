@@ -12,57 +12,107 @@
 
         private const int TitleBarReservedAreaCompactOverlayWidth = 100;
 
+        private readonly DispatcherTimer _editorWidthHoldTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+
+        private FrameworkElement _editorWithHeldWidth;
+
+        private void InitializeViewModes()
+        {
+            _editorWidthHoldTimer.Tick += (sender, args) => ReleaseEditorWidth();
+            Window.Current.SizeChanged += WindowSizeChanged;
+        }
+
         private void WindowSizeChanged(object sender, Windows.UI.Core.WindowSizeChangedEventArgs e)
         {
-            if (ApplicationView.GetForCurrentView().ViewMode == ApplicationViewMode.CompactOverlay)
+            RestartEditorWidthHoldTimer();
+            ApplyViewModeToLayout();
+        }
+
+        private void ApplyViewModeToLayout()
+        {
+            var isCompactOverlay = ApplicationView.GetForCurrentView().ViewMode == ApplicationViewMode.CompactOverlay;
+            var isCompactOverlayLayout = ExitCompactOverlayButton.Visibility == Visibility.Visible;
+
+            if (isCompactOverlay == isCompactOverlayLayout) return;
+
+            var defaultLayoutVisibility = isCompactOverlay ? Visibility.Collapsed : Visibility.Visible;
+
+            TitleBarReservedArea.Width = isCompactOverlay ? TitleBarReservedAreaCompactOverlayWidth : TitleBarReservedAreaDefaultWidth;
+            ExitCompactOverlayButton.Visibility = isCompactOverlay ? Visibility.Visible : Visibility.Collapsed;
+            MainMenuButton.Visibility = defaultLayoutVisibility;
+            ToolBar.Visibility = defaultLayoutVisibility;
+
+            if (StatusBar != null) StatusBar.Visibility = defaultLayoutVisibility;
+            if (!isCompactOverlay && AppSettingsService.ShowStatusBar != (StatusBar != null)) ShowHideStatusBar(AppSettingsService.ShowStatusBar);
+        }
+
+        private void HoldEditorWidth()
+        {
+            ReleaseEditorWidth();
+
+            if (NotepadsCore.GetSelectedTextEditor() is FrameworkElement editor && editor.ActualWidth > 0)
             {
-                if (ExitCompactOverlayButton.Visibility == Visibility.Collapsed)
-                {
-                    TitleBarReservedArea.Width = TitleBarReservedAreaCompactOverlayWidth;
-                    ExitCompactOverlayButton.Visibility = Visibility.Visible;
-                    MainMenuButton.Visibility = Visibility.Collapsed;
-                    ToolBar.Visibility = Visibility.Collapsed;
-                    if (AppSettingsService.ShowStatusBar) ShowHideStatusBar(false);
-                }
-            }
-            else
-            {
-                if (ExitCompactOverlayButton.Visibility == Visibility.Visible)
-                {
-                    TitleBarReservedArea.Width = TitleBarReservedAreaDefaultWidth;
-                    ExitCompactOverlayButton.Visibility = Visibility.Collapsed;
-                    MainMenuButton.Visibility = Visibility.Visible;
-                    ToolBar.Visibility = Visibility.Visible;
-                    if (AppSettingsService.ShowStatusBar) ShowHideStatusBar(true);
-                }
+                editor.HorizontalAlignment = HorizontalAlignment.Left;
+                editor.Width = editor.ActualWidth;
+                _editorWithHeldWidth = editor;
             }
         }
 
-        private static async void EnterExitCompactOverlayMode()
+        private void RestartEditorWidthHoldTimer()
+        {
+            if (_editorWithHeldWidth == null) return;
+            _editorWidthHoldTimer.Stop();
+            _editorWidthHoldTimer.Start();
+        }
+
+        private void ReleaseEditorWidth()
+        {
+            _editorWidthHoldTimer.Stop();
+
+            if (_editorWithHeldWidth == null) return;
+
+            _editorWithHeldWidth.ClearValue(FrameworkElement.WidthProperty);
+            _editorWithHeldWidth.ClearValue(FrameworkElement.HorizontalAlignmentProperty);
+            _editorWithHeldWidth = null;
+        }
+
+        private async void EnterExitCompactOverlayMode()
         {
             if (App.IsGameBarWidget) return;
 
-            if (ApplicationView.GetForCurrentView().ViewMode == ApplicationViewMode.Default)
+            var viewMode = ApplicationView.GetForCurrentView().ViewMode;
+
+            HoldEditorWidth();
+
+            try
             {
-                var compactOverlayViewModePreferences = ViewModePreferences.CreateDefault(ApplicationViewMode.Default);
-                compactOverlayViewModePreferences.CustomSize = new Size(1000, 1000);
-                var modeSwitched = await ApplicationView.GetForCurrentView()
-                    .TryEnterViewModeAsync(ApplicationViewMode.CompactOverlay, compactOverlayViewModePreferences);
-                if (!modeSwitched)
+                if (viewMode == ApplicationViewMode.Default)
                 {
-                    LoggingService.LogError($"[{nameof(NotepadsMainPage)}] Failed to enter CompactOverlay view mode.");
-                    AnalyticsService.TrackEvent("FailedToEnterCompactOverlayViewMode");
+                    var compactOverlayViewModePreferences = ViewModePreferences.CreateDefault(ApplicationViewMode.Default);
+                    compactOverlayViewModePreferences.CustomSize = new Size(1000, 1000);
+                    var modeSwitched = await ApplicationView.GetForCurrentView()
+                        .TryEnterViewModeAsync(ApplicationViewMode.CompactOverlay, compactOverlayViewModePreferences);
+                    if (!modeSwitched)
+                    {
+                        LoggingService.LogError($"[{nameof(NotepadsMainPage)}] Failed to enter CompactOverlay view mode.");
+                        AnalyticsService.TrackEvent("FailedToEnterCompactOverlayViewMode");
+                    }
+                }
+                else if (viewMode == ApplicationViewMode.CompactOverlay)
+                {
+                    var modeSwitched = await ApplicationView.GetForCurrentView()
+                        .TryEnterViewModeAsync(ApplicationViewMode.Default);
+                    if (!modeSwitched)
+                    {
+                        LoggingService.LogError($"[{nameof(NotepadsMainPage)}] Failed to enter Default view mode.");
+                        AnalyticsService.TrackEvent("FailedToEnterDefaultViewMode");
+                    }
                 }
             }
-            else if (ApplicationView.GetForCurrentView().ViewMode == ApplicationViewMode.CompactOverlay)
+            finally
             {
-                var modeSwitched = await ApplicationView.GetForCurrentView()
-                    .TryEnterViewModeAsync(ApplicationViewMode.Default);
-                if (!modeSwitched)
-                {
-                    LoggingService.LogError($"[{nameof(NotepadsMainPage)}] Failed to enter Default view mode.");
-                    AnalyticsService.TrackEvent("FailedToEnterDefaultViewMode");
-                }
+                ApplyViewModeToLayout();
+                RestartEditorWidthHoldTimer();
             }
         }
 

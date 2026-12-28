@@ -11,33 +11,44 @@
 
     public sealed class CompareFilesDialog : NotepadsDialog
     {
-        private readonly bool _isCurrentTabOffered;
+        private const double DialogMaxWidth = 1200;
+
+        private readonly bool _isFirstTabOffered;
+        private readonly bool _isSecondTabOffered;
 
         public StorageFile FirstFile { get; private set; }
 
         public StorageFile SecondFile { get; private set; }
 
-        public CompareFilesDialog(string currentTabTitle)
+        public CompareFilesDialog(string firstTabTitle, string secondTabTitle)
         {
-            _isCurrentTabOffered = currentTabTitle != null;
+            _isFirstTabOffered = firstTabTitle != null;
+            _isSecondTabOffered = secondTabTitle != null;
+
+            Resources["ContentDialogMaxWidth"] = DialogMaxWidth;
 
             var contentStack = new StackPanel { Spacing = 12 };
 
             contentStack.Children.Add(CreateFileRow(
                 ResourceLoader.GetString("CompareFilesDialog_FirstFile"),
-                currentTabTitle,
+                firstTabTitle,
                 file => FirstFile = file));
 
             contentStack.Children.Add(CreateFileRow(
                 ResourceLoader.GetString("CompareFilesDialog_SecondFile"),
-                null,
+                secondTabTitle,
                 file => SecondFile = file));
 
             Title = ResourceLoader.GetString("CompareFilesDialog_Title");
             Content = contentStack;
             PrimaryButtonText = ResourceLoader.GetString("CompareFilesDialog_PrimaryButtonText");
             CloseButtonText = ResourceLoader.GetString("CompareFilesDialog_CloseButtonText");
-            IsPrimaryButtonEnabled = false;
+            UpdatePrimaryButton();
+        }
+
+        private void UpdatePrimaryButton()
+        {
+            IsPrimaryButtonEnabled = (FirstFile != null || _isFirstTabOffered) && (SecondFile != null || _isSecondTabOffered);
         }
 
         private Grid CreateFileRow(string label, string fileNameOrPath, Action<StorageFile> fileChosenAction)
@@ -56,9 +67,8 @@
             var fileTextBlock = new TextBlock
             {
                 Text = fileNameOrPath ?? ResourceLoader.GetString("CompareFilesDialog_NoFileChosen"),
-                TextTrimming = TextTrimming.CharacterEllipsis
+                TextWrapping = TextWrapping.Wrap
             };
-            ToolTipService.SetToolTip(fileTextBlock, fileNameOrPath);
 
             var fileStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             fileStack.Children.Add(labelTextBlock);
@@ -72,9 +82,8 @@
                 if (file == null) return;
 
                 fileTextBlock.Text = file.Path;
-                ToolTipService.SetToolTip(fileTextBlock, file.Path);
                 fileChosenAction(file);
-                IsPrimaryButtonEnabled = SecondFile != null && (FirstFile != null || _isCurrentTabOffered);
+                UpdatePrimaryButton();
             };
             Grid.SetColumn(browseButton, 1);
 

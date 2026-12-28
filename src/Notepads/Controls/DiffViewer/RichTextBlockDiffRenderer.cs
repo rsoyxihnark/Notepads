@@ -13,37 +13,36 @@
 
     public sealed class RichTextBlockDiffRenderer
     {
-        private readonly SideBySideDiffBuilder differ;
-        private readonly object mutex = new object();
-        private bool inDiff;
+        private readonly SideBySideDiffBuilder _differ;
         private readonly BrushFactory _brushFactory;
 
         public RichTextBlockDiffRenderer()
         {
-            differ = new SideBySideDiffBuilder(new Differ());
+            _differ = new SideBySideDiffBuilder(new Differ());
             _brushFactory = new BrushFactory();
+            LineHeight = new Paragraph().FontSize + 6;
         }
+
+        public double LineHeight { get; }
 
         private const char BreakingSpace = '-';
         private Brush _defaultForeground;
 
-        public Tuple<RichTextBlockDiffContext, RichTextBlockDiffContext> GenerateDiffViewData(string leftText, string rightText, Brush defaultForeground)
+        public SideBySideDiffModel BuildDiff(string leftText, string rightText)
         {
-            if (inDiff) return null;
-            lock (mutex)
-            {
-                if (inDiff) return null;
-                inDiff = true;
-            }
+            return _differ.BuildDiffModel(leftText, rightText, ignoreWhitespace: false);
+        }
 
+        public Tuple<RichTextBlockDiffContext, RichTextBlockDiffContext> GenerateDiffViewData(SideBySideDiffModel diff, int startLine, int lineCount, Brush defaultForeground)
+        {
             _defaultForeground = defaultForeground;
 
-            var diff = differ.BuildDiffModel(leftText, rightText, ignoreWhitespace: false);
-            var zippedDiffs = diff.OldText.Lines.Zip(diff.NewText.Lines, (oldLine, newLine) => new OldNew<DiffPiece> { Old = oldLine, New = newLine }).ToList();
+            var oldLines = diff.OldText.Lines.GetRange(startLine, lineCount);
+            var newLines = diff.NewText.Lines.GetRange(startLine, lineCount);
+            var zippedDiffs = oldLines.Zip(newLines, (oldLine, newLine) => new OldNew<DiffPiece> { Old = oldLine, New = newLine }).ToList();
             var leftContext = RenderDiff(zippedDiffs, line => line.Old, piece => piece.Old);
             var rightContext = RenderDiff(zippedDiffs, line => line.New, piece => piece.New);
 
-            inDiff = false;
             return new Tuple<RichTextBlockDiffContext, RichTextBlockDiffContext>(leftContext, rightContext);
         }
 
@@ -84,10 +83,9 @@
             var paragraph = new Paragraph()
             {
                 LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                LineHeight = LineHeight,
                 Foreground = _defaultForeground,
             };
-
-            paragraph.LineHeight = paragraph.FontSize + 6;
 
             foreach (var subPiece in lineSubPieces)
             {
@@ -129,11 +127,11 @@
             var paragraph = new Paragraph
             {
                 LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                LineHeight = LineHeight,
                 Foreground = foreground.HasValue
                     ? _brushFactory.GetOrCreateSolidColorBrush(foreground.Value)
                     : _defaultForeground,
             };
-            paragraph.LineHeight = paragraph.FontSize + 6;
 
             var run = new Run { Text = text };
             paragraph.Inlines.Add(run);

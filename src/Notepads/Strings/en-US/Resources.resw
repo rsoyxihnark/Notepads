@@ -584,6 +584,12 @@
   <data name="TextEditor_NotificationMsg_NoDuplicateLines" xml:space="preserve">
     <value>No duplicate lines in the selection</value>
   </data>
+  <data name="ToolBar_Button_CompareFiles.Text" xml:space="preserve">
+    <value>Compare Files</value>
+  </data>
+  <data name="ToolBar_Button_CompareFiles_ToolTip" xml:space="preserve">
+    <value>Compare two files side by side</value>
+  </data>
   <data name="ToolBar_Button_RemoveDuplicateLines.Text" xml:space="preserve">
     <value>Remove duplicate lines</value>
   </data>

@@ -146,9 +146,8 @@
         {
             if (textEditor == null) return;
 
-            var isCurrentTabOffered = textEditor.EditingFile != null || !string.IsNullOrEmpty(textEditor.GetText());
-            var currentTabTitle = isCurrentTabOffered ? textEditor.EditingFilePath ?? textEditor.DisplayName : null;
-            var compareFilesDialog = new CompareFilesDialog(currentTabTitle);
+            GetTabsToCompare(textEditor, out var firstTab, out var secondTab);
+            var compareFilesDialog = new CompareFilesDialog(GetTitleToCompare(firstTab), GetTitleToCompare(secondTab));
             var result = await DialogManager.OpenDialogAsync(compareFilesDialog, awaitPreviousDialog: false);
 
             if (result != ContentDialogResult.Primary || !NotepadsCore.GetAllTextEditors().Contains(textEditor))
@@ -164,11 +163,12 @@
 
             try
             {
-                var firstText = file == null ? textEditor.GetText() : await ReadTextToCompareAsync(file);
-                var firstPath = file?.Path ?? currentTabTitle;
+                var firstText = file == null ? firstTab.GetText() : await ReadTextToCompareAsync(file);
+                var firstPath = file?.Path ?? GetTitleToCompare(firstTab);
 
                 file = compareFilesDialog.SecondFile;
-                var secondText = await ReadTextToCompareAsync(file);
+                var secondText = file == null ? secondTab.GetText() : await ReadTextToCompareAsync(file);
+                var secondPath = file?.Path ?? GetTitleToCompare(secondTab);
 
                 if (string.Equals(firstText, secondText, StringComparison.Ordinal))
                 {
@@ -178,14 +178,15 @@
                 }
 
                 var firstName = Path.GetFileName(firstPath);
-                var haveSameName = string.Equals(firstName, file.Name, StringComparison.OrdinalIgnoreCase);
+                var secondName = Path.GetFileName(secondPath);
+                var haveSameName = string.Equals(firstName, secondName, StringComparison.OrdinalIgnoreCase);
 
                 NotepadsCore.SwitchTo(textEditor);
                 textEditor.OpenSideBySideDiffViewer(new FileComparison
                 {
                     FirstTitle = haveSameName ? firstPath : firstName,
                     FirstText = firstText,
-                    SecondTitle = haveSameName ? file.Path : file.Name,
+                    SecondTitle = haveSameName ? secondPath : secondName,
                     SecondText = secondText
                 });
             }
@@ -198,6 +199,31 @@
                     NotepadsCore.FocusOnSelectedTextEditor();
                 }
             }
+        }
+
+        private void GetTabsToCompare(ITextEditor currentTab, out ITextEditor firstTab, out ITextEditor secondTab)
+        {
+            var tabs = NotepadsCore.GetAllTextEditors()
+                .Where(tab => tab.EditingFile != null || !string.IsNullOrEmpty(tab.GetText()))
+                .ToList();
+            var currentIndex = tabs.IndexOf(currentTab);
+
+            if (currentIndex >= 0 && tabs.Count > 1)
+            {
+                var firstIndex = Math.Min(currentIndex, tabs.Count - 2);
+                firstTab = tabs[firstIndex];
+                secondTab = tabs[firstIndex + 1];
+            }
+            else
+            {
+                firstTab = tabs.FirstOrDefault();
+                secondTab = tabs.Skip(1).FirstOrDefault();
+            }
+        }
+
+        private static string GetTitleToCompare(ITextEditor tab)
+        {
+            return tab?.EditingFilePath ?? tab?.DisplayName;
         }
 
         private async Task<string> ReadTextToCompareAsync(StorageFile file)

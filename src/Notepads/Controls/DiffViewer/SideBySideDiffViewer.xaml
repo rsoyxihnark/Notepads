@@ -84,6 +84,7 @@
                               VerticalScrollBarVisibility="Hidden">
                 <Border Name="LeftTextBlockBorder" Background="Transparent">
                     <RichTextBlock Name="LeftTextBlock"
+                                   VerticalAlignment="Top"
                                    FontFamily="Consolas"/>
                 </Border>
             </ScrollViewer>
@@ -116,6 +117,7 @@
                           VerticalScrollBarVisibility="Auto">
                 <Border Name="RightTextBlockBorder" Background="Transparent">
                     <RichTextBlock Name="RightTextBlock"
+                                   VerticalAlignment="Top"
                                    FontFamily="Consolas"/>
                 </Border>
             </ScrollViewer>

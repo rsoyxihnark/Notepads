@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0
+
+- Added Compare Files to the toolbar, next to Remove duplicate lines
+- Compare Files now starts with your open tabs already chosen, and Browse still lets you pick any other file
+- Compare Files now shows the full path of both files instead of cutting it off
+- Compare Files and Preview text changes now load long files as you scroll, so in files over 500 lines you can only select text near the screen
+- Fixed Notepads freezing when Compare Files or Preview text changes opened a large file
+- Fixed the text staying small in the corner of the window after Exit Compact Overlay with a large file open
+- Fixed the delay when switching to Compact Overlay with a large file open
+
 ## 2.1.0
 
 - Added a toolbar under the tabs with Sort A-Z and Remove duplicate lines, both working only on the lines you select

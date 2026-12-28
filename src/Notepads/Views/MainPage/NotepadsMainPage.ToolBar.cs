@@ -11,12 +11,15 @@
         {
             AutomationProperties.SetName(SortLinesButton, SortLinesButtonText.Text);
             AutomationProperties.SetName(RemoveDuplicateLinesButton, RemoveDuplicateLinesButtonText.Text);
+            AutomationProperties.SetName(CompareFilesButton, CompareFilesButtonText.Text);
 
             ToolTipService.SetToolTip(SortLinesButton, _resourceLoader.GetString("ToolBar_Button_SortLines_ToolTip"));
             ToolTipService.SetToolTip(RemoveDuplicateLinesButton, _resourceLoader.GetString("ToolBar_Button_RemoveDuplicateLines_ToolTip"));
+            ToolTipService.SetToolTip(CompareFilesButton, _resourceLoader.GetString("ToolBar_Button_CompareFiles_ToolTip"));
 
             SortLinesButton.Click += (sender, args) => SortSelectedLines(NotepadsCore.GetSelectedTextEditor());
             RemoveDuplicateLinesButton.Click += (sender, args) => RemoveDuplicateSelectedLines(NotepadsCore.GetSelectedTextEditor());
+            CompareFilesButton.Click += async (sender, args) => await CompareFilesAsync(NotepadsCore.GetSelectedTextEditor());
 
             UpdateToolBar(null);
         }
