@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1
+
+- Fixed Ctrl+Shift+Up and Ctrl+Shift+Down scrolling the Markdown preview instead of selecting up to the previous or next block
+
 ## 2.5.0
 
 - Dragging the mouse in the Markdown preview now selects text across paragraphs, lists, tables and code blocks

@@ -78,6 +78,12 @@
                 case VirtualKey.Right:
                     MoveRight(isControlDown, isShiftDown);
                     return true;
+                case VirtualKey.Up when isControlDown && isShiftDown:
+                    MoveTo(CaretNavigator.GetPreviousBlock(_map, _position), isSelecting: true);
+                    return true;
+                case VirtualKey.Down when isControlDown && isShiftDown:
+                    MoveTo(CaretNavigator.GetNextBlock(_map, _position), isSelecting: true);
+                    return true;
                 case VirtualKey.Up when !isControlDown:
                     MoveVertically(isDown: false, distance: 0, isShiftDown);
                     return true;

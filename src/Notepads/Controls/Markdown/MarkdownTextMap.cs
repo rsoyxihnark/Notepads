@@ -14,9 +14,13 @@
         private readonly UIElement _origin;
         private readonly StringBuilder _text = new StringBuilder();
         private readonly List<Segment> _segments = new List<Segment>();
+        private readonly List<int> _blockStarts = new List<int>();
         private readonly List<Host> _hosts = new List<Host>();
         private readonly Dictionary<FrameworkElement, Host> _hostsByElement = new Dictionary<FrameworkElement, Host>();
         private readonly Dictionary<FrameworkElement, Point> _hostOffsets = new Dictionary<FrameworkElement, Point>();
+
+        private bool _isBlockStartPending;
+        private bool _isInStartedBlock;
 
         public MarkdownTextMap(UIElement content, UIElement origin)
         {
@@ -26,6 +30,8 @@
         }
 
         public string Text { get; }
+
+        public IReadOnlyList<int> BlockStarts => _blockStarts;
 
         public int SegmentCount => _segments.Count;
 
@@ -193,6 +199,7 @@
                 case RichTextBlock richTextBlock:
                     foreach (var paragraph in richTextBlock.Blocks.OfType<Paragraph>())
                     {
+                        if (!isInline) StartBlock();
                         AddInlines(paragraph.Inlines, richTextBlock, frame, isLink: false);
                         if (!isInline) AddLineBreak();
                     }
@@ -222,23 +229,31 @@
 
         private void AddRows(Panel panel, ScrollViewer frame)
         {
-            var separator = panel is Grid ? " " : "\t";
+            var isList = panel is Grid;
+            var separator = isList ? " " : "\t";
             var rows = panel.Children
                 .OfType<FrameworkElement>()
                 .Where(child => child is RichTextBlock || child is TextBlock || child is Panel)
                 .GroupBy(Grid.GetRow)
                 .OrderBy(row => row.Key);
 
+            if (!isList) StartBlock();
+
             foreach (var row in rows)
             {
                 var isFirst = true;
 
+                if (isList) StartBlock();
+
                 foreach (var cell in row.OrderBy(Grid.GetColumn))
                 {
                     if (!isFirst) _text.Append(separator);
+                    _isInStartedBlock = isList && !isFirst;
                     AddElement(cell, frame, isInline: true);
                     isFirst = false;
                 }
+
+                _isInStartedBlock = false;
 
                 AddLineBreak();
             }
@@ -267,8 +282,20 @@
             }
         }
 
+        private void StartBlock()
+        {
+            if (!_isInStartedBlock) _isBlockStartPending = true;
+            _isInStartedBlock = false;
+        }
+
         private void AddSegment(Segment segment)
         {
+            if (_isBlockStartPending)
+            {
+                _blockStarts.Add(segment.Start);
+                _isBlockStartPending = false;
+            }
+
             if (!_hostsByElement.TryGetValue(segment.Host, out var host))
             {
                 host = new Host { Element = segment.Host, Frame = segment.Frame, FirstSegment = _segments.Count };

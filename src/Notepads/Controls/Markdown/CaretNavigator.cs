@@ -108,6 +108,29 @@
             return GetNearestPosition(layout, position);
         }
 
+        public static int GetNextBlock(ICaretLayout layout, int position)
+        {
+            foreach (var blockStart in layout.BlockStarts)
+            {
+                if (blockStart > position) return blockStart;
+            }
+
+            return GetLastPosition(layout);
+        }
+
+        public static int GetPreviousBlock(ICaretLayout layout, int position)
+        {
+            var previous = GetFirstPosition(layout);
+
+            foreach (var blockStart in layout.BlockStarts)
+            {
+                if (blockStart >= position) break;
+                previous = blockStart;
+            }
+
+            return previous;
+        }
+
         public static void GetWordRange(ICaretLayout layout, int position, out int start, out int end)
         {
             var text = layout.Text;
