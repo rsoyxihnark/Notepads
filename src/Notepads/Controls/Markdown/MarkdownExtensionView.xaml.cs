@@ -9,15 +9,29 @@
     using System.Threading.Tasks;
     using TextEditor;
     using Utilities;
+    using Windows.Devices.Input;
     using Windows.Storage;
+    using Windows.System;
+    using Windows.UI.Core;
     using Windows.UI.Xaml;
     using Windows.UI.Xaml.Controls;
+    using Windows.UI.Xaml.Input;
     using Windows.UI.Xaml.Media;
     using Windows.UI.Xaml.Media.Imaging;
 
     public sealed partial class MarkdownExtensionView : UserControl, IContentPreviewExtension
     {
         private readonly ImageCache _imageCache = new ImageCache();
+
+        private readonly MarkdownCaret _caret;
+
+        private readonly MiddleClickScroller _middleClickScroller;
+
+        private readonly PointerEventHandler _pointerPressedHandler;
+
+        private readonly PointerEventHandler _pointerReleasedHandler;
+
+        private bool _isMousePressed;
 
         private bool _isExtensionEnabled;
 
@@ -49,6 +63,49 @@
             MarkdownTextBlock.ImageResolving += MarkdownTextBlock_ImageResolving;
 
             ThemeSettingsService.OnThemeChanged += OnThemeChanged;
+
+            _caret = new MarkdownCaret(MarkdownScrollViewer, MarkdownTextBlock, CaretCanvas);
+            _middleClickScroller = new MiddleClickScroller(MarkdownScrollViewer);
+
+            PreviewKeyDown += OnPreviewKeyDown;
+            GotFocus += OnGotFocus;
+            LostFocus += OnLostFocus;
+            AddHandler(PointerPressedEvent, _pointerPressedHandler = OnPointerPressed, handledEventsToo: true);
+            AddHandler(PointerReleasedEvent, _pointerReleasedHandler = OnPointerReleased, handledEventsToo: true);
+        }
+
+        private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (IsKeyDown(VirtualKey.Menu)) return;
+            if (_caret.HandleKey(e.Key, IsKeyDown(VirtualKey.Control), IsKeyDown(VirtualKey.Shift))) e.Handled = true;
+        }
+
+        private static bool IsKeyDown(VirtualKey key)
+        {
+            return Window.Current.CoreWindow.GetKeyState(key).HasFlag(CoreVirtualKeyStates.Down);
+        }
+
+        private void OnGotFocus(object sender, RoutedEventArgs e)
+        {
+            _caret.ShowFocus(true);
+        }
+
+        private void OnLostFocus(object sender, RoutedEventArgs e)
+        {
+            _caret.ShowFocus(false);
+        }
+
+        private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            _isMousePressed = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.Pointer.PointerDeviceType == PointerDeviceType.Mouse;
+            if (_isMousePressed) _caret.OnMousePressed(e.OriginalSource as RichTextBlock);
+        }
+
+        private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_isMousePressed) return;
+            _isMousePressed = false;
+            _caret.OnMouseReleased(e.GetCurrentPoint(CaretCanvas).Position);
         }
 
         private async void OnThemeChanged(object sender, ElementTheme theme)
@@ -62,6 +119,14 @@
         public void Dispose()
         {
             IsExtensionEnabled = false;
+
+            PreviewKeyDown -= OnPreviewKeyDown;
+            GotFocus -= OnGotFocus;
+            LostFocus -= OnLostFocus;
+            RemoveHandler(PointerPressedEvent, _pointerPressedHandler);
+            RemoveHandler(PointerReleasedEvent, _pointerReleasedHandler);
+            _caret.Dispose();
+            _middleClickScroller.Dispose();
 
             MarkdownTextBlock.LinkClicked -= MarkdownTextBlock_OnLinkClicked;
             MarkdownTextBlock.ImageClicked -= MarkdownTextBlock_OnLinkClicked;

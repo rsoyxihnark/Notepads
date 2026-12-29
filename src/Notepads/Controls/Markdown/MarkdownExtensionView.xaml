@@ -52,24 +52,28 @@
                       Margin="0"
                       Padding="16,12,16,16"
                       IsTabStop="True"
+                      UseSystemFocusVisuals="False"
                       BorderBrush="Transparent"
                       BorderThickness="0"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Auto">
-            <controls:MarkdownTextBlock x:Name="MarkdownTextBlock"
-                                        Margin="0"
-                                        Padding="0"
-                                        Background="Transparent"
-                                        CodeBackground="{ThemeResource MarkdownPreviewCodeBlockBackground}"
-                                        CodeBorderBrush="{ThemeResource MarkdownPreviewCodeBlockBorderBrush}"
-                                        CodeBorderThickness="1"
-                                        CodeForeground="{ThemeResource MarkdownPreviewCodeForeground}"
-                                        InlineCodeBackground="{ThemeResource MarkdownPreviewInlineCodeBackground}"
-                                        InlineCodeBorderBrush="{ThemeResource MarkdownPreviewInlineCodeBorderBrush}"
-                                        InlineCodeBorderThickness="1"
-                                        InlineCodeForeground="{ThemeResource MarkdownPreviewInlineCodeForeground}"
-                                        Header1Foreground="{StaticResource SystemControlForegroundAccentBrush}"
-                                        LinkForeground="{StaticResource SystemControlForegroundAccentBrush}"/>
+            <Grid>
+                <controls:MarkdownTextBlock x:Name="MarkdownTextBlock"
+                                            Margin="0"
+                                            Padding="0"
+                                            Background="Transparent"
+                                            CodeBackground="{ThemeResource MarkdownPreviewCodeBlockBackground}"
+                                            CodeBorderBrush="{ThemeResource MarkdownPreviewCodeBlockBorderBrush}"
+                                            CodeBorderThickness="1"
+                                            CodeForeground="{ThemeResource MarkdownPreviewCodeForeground}"
+                                            InlineCodeBackground="{ThemeResource MarkdownPreviewInlineCodeBackground}"
+                                            InlineCodeBorderBrush="{ThemeResource MarkdownPreviewInlineCodeBorderBrush}"
+                                            InlineCodeBorderThickness="1"
+                                            InlineCodeForeground="{ThemeResource MarkdownPreviewInlineCodeForeground}"
+                                            Header1Foreground="{StaticResource SystemControlForegroundAccentBrush}"
+                                            LinkForeground="{StaticResource SystemControlForegroundAccentBrush}"/>
+                <Canvas x:Name="CaretCanvas" IsHitTestVisible="False"/>
+            </Grid>
         </ScrollViewer>
     </Grid>
 </UserControl>

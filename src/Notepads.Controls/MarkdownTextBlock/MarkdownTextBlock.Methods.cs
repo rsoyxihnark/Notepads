@@ -24,6 +24,8 @@ namespace Notepads.Controls
             renderertype = typeof(T);
         }
 
+        public UIElement RenderedContent => _rootElement?.Child;
+
         private void RenderMarkdown()
         {
             if (_rootElement == null)

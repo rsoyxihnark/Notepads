@@ -659,4 +659,13 @@
   <data name="ToolBar_Button_SortLines_ToolTip" xml:space="preserve">
     <value>Sort the selected lines from A to Z</value>
   </data>
+  <data name="ToolBar_PreviewToggleButton_Off" xml:space="preserve">
+    <value>Preview off</value>
+  </data>
+  <data name="ToolBar_PreviewToggleButton_On" xml:space="preserve">
+    <value>Preview on</value>
+  </data>
+  <data name="ToolBar_PreviewToggleButton_ToolTip" xml:space="preserve">
+    <value>Switch between the preview and the text (Alt+P)</value>
+  </data>
 </root>

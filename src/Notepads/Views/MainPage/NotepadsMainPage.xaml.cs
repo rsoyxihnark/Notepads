@@ -56,7 +56,7 @@
                 _notepadsCore.TextEditorClosing += OnTextEditorClosing;
                 _notepadsCore.TextEditorSaved += OnTextEditorSaved;
                 _notepadsCore.TextEditorMovedToAnotherAppInstance += OnTextEditorMovedToAnotherAppInstance;
-                _notepadsCore.TextEditorRenamed += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) SetupStatusBar(editor); };
+                _notepadsCore.TextEditorRenamed += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) { SetupStatusBar(editor); UpdateToolBar(editor); } };
                 _notepadsCore.TextEditorTitleChanged += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) UpdateApplicationTitle(editor); };
                 _notepadsCore.TextEditorSaveAsRequested += async (sender, editor) => await SaveAsync(editor, saveAs: true);
                 _notepadsCore.TextEditorModeChanged += (sender, editor) => { if (NotepadsCore.GetSelectedTextEditor() == editor) UpdateToolBar(editor); };
@@ -516,6 +516,7 @@
             if (NotepadsCore.GetSelectedTextEditor() == textEditor)
             {
                 SetupStatusBar(textEditor);
+                UpdateToolBar(textEditor);
             }
             NotificationCenter.Instance.PostNotification(_resourceLoader.GetString("TextEditor_NotificationMsg_FileSaved"), 1500);
         }

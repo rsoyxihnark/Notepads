@@ -9,6 +9,7 @@
     using Notepads.Commands;
     using Notepads.Extensions;
     using Notepads.Services;
+    using Notepads.Utilities;
     using Windows.ApplicationModel.DataTransfer;
     using Windows.ApplicationModel.Resources;
     using Windows.System;
@@ -46,6 +47,7 @@
         private int _currentChange = DiffRow.NoChange;
         private bool _canMergeIntoLeft;
         private ScrollViewer _rowsScrollViewer;
+        private MiddleClickScroller _middleClickScroller;
 
         public SideBySideDiffViewer()
         {
@@ -105,6 +107,7 @@
             if (_rowsScrollViewer != null)
             {
                 _rowsScrollViewer.ViewChanged -= RowsScrollViewer_OnViewChanged;
+                _middleClickScroller.Dispose();
             }
         }
 
@@ -118,6 +121,7 @@
                 if (_rowsScrollViewer != null)
                 {
                     _rowsScrollViewer.ViewChanged += RowsScrollViewer_OnViewChanged;
+                    _middleClickScroller = new MiddleClickScroller(_rowsScrollViewer);
                 }
             }
 

@@ -99,7 +99,6 @@ namespace Notepads.Controls.Markdown
             {
                 var keyCell = new TextBlock
                 {
-                    Text = childrenKeys[i],
                     Foreground = Foreground,
                     TextAlignment = TextAlignment.Center,
                     FontWeight = FontWeights.Bold,
@@ -107,12 +106,13 @@ namespace Notepads.Controls.Markdown
                 };
                 var valueCell = new TextBlock
                 {
-                    Text = childrenValues[i],
                     Foreground = Foreground,
                     TextAlignment = TextAlignment.Left,
                     Margin = TableCellPadding,
                     TextWrapping = TextWrapping.Wrap
                 };
+                keyCell.Inlines.Add(new Run { Text = childrenKeys[i] });
+                valueCell.Inlines.Add(new Run { Text = childrenValues[i] });
                 Grid.SetRow(keyCell, 0);
                 Grid.SetColumn(keyCell, i);
                 Grid.SetRow(valueCell, 1);
@@ -218,11 +218,11 @@ namespace Notepads.Controls.Markdown
                 switch (element.Style)
                 {
                     case ListStyle.Bulleted:
-                        bullet.Text = "•";
+                        bullet.Inlines.Add(new Run { Text = "•" });
                         break;
 
                     case ListStyle.Numbered:
-                        bullet.Text = $"{rowIndex + 1}.";
+                        bullet.Inlines.Add(new Run { Text = $"{rowIndex + 1}." });
                         break;
                 }
 
@@ -353,6 +353,7 @@ namespace Notepads.Controls.Markdown
                 viewer.HorizontalScrollMode = ScrollMode.Auto;
                 viewer.VerticalScrollMode = ScrollMode.Disabled;
                 viewer.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+                KeepContentAboveHorizontalScrollBar(viewer);
             }
 
             blockUIElementCollection.Add(viewer);

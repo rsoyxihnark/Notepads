@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.0
+
+- Scrollbars now always stay at full size when there is more to scroll, including the ones under code blocks in the Markdown preview
+- Clicking the mouse wheel now scrolls the Markdown preview and Compare Files by moving the mouse, as it does in the editor
+- Added a Preview on and Preview off button at the top right for Markdown files, which does the same as Alt+P
+- Added a text cursor to the Markdown preview, moved with the arrow keys, Ctrl+arrows, Home, End, Page Up and Page Down
+- Added selecting text with the keyboard to the Markdown preview, by holding Shift while moving or pressing Ctrl+A, and Ctrl+C copies it
+- Esc in the Markdown preview now clears the selected text first, and returns to the editor when nothing is selected
+- Fixed the white border around the Markdown preview when a file is opened
+- Fixed the scrollbar covering the last line of a code block in the Markdown preview
+
 ## 2.3.0
 
 - Compare Files and Preview text changes have a new look, with line numbers, wrapped lines and changes colored for both the dark and light theme

@@ -43,7 +43,7 @@
             <Grid x:Name="EditorPanel">
                 <textEditor:TextEditorCore x:Name="TextEditorCore" 
                                            Style="{StaticResource TextEditorCore}"
-                                           Padding="6 , 6, 10, 6"/>
+                                           Padding="6 , 6, 14, 14"/>
                 <controls:InAppNotification x:Name="FindAndReplacePlaceholder"
                                             x:Load="false"
                                             Padding="0"

@@ -16,7 +16,8 @@ A lightweight, modern text editor for Windows. Maintained by rsoyxihnark.
 - **Change case**: right-click selected text and use *Change case* (UPPERCASE, lowercase, Title Case, Sentence case, tOGGLE cASE).
 - **Turkish letters**: with a Turkish keyboard active, *Change case* turns i into İ and I into ı.
 - **Markdown opens in preview**: `.md` files open directly in a full-window rendered preview, with no side-by-side split.
-- **Back to the editor**: press **Alt+P** (or right-click -> *Toggle Preview*) to switch to the plain editor, and press **Alt+P** again to return to the preview.
+- **Back to the editor**: click *Preview on* at the top right, or press **Alt+P**, to switch between the preview and the plain editor.
+- **Keyboard in the preview**: move a text cursor with the arrow keys, Ctrl+arrows, Home, End and Page Up or Down, and hold Shift to select text.
 - **Markdown preview**: code blocks and inline code use theme-aware colors with borders, and tables render correctly with any line-ending style.
 - **Code highlighting**: fenced code blocks recognize common language aliases (C++, Python, C#, JavaScript, TypeScript, shell, YAML, Markdown) for syntax highlighting.
 - **Encodings**: Korean (Johab, code page 1361) added to the encoding list, with an automatic fallback on Korean Windows when detection fails.
@@ -28,6 +29,7 @@ A lightweight, modern text editor for Windows. Maintained by rsoyxihnark.
 - **Compare Files**: see the differences between two open tabs, or any two files you pick, side by side, and step through them one change at a time.
 - **Merge without surprises**: *Merge change* moves a change from one side to the other and leaves the tab modified; nothing is written to disk until you save.
 - **Whole file names on tabs**: tabs widen to show long names when there is room.
+- **Scrollbars that stay put**: scrollbars keep their full size whenever there is more to scroll, and clicking the mouse wheel scrolls the page.
 - **Tabs that travel**: drag a tab out of the window to open it in a new one, unsaved text included, or right-click it for *Save As*.
 - **New tabs name themselves**: an unsaved tab takes its name from its first line, and *Save* suggests the same name.
 - **Create from the command line**: `notepads <file>` offers to create a file that doesn't exist yet.

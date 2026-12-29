@@ -251,6 +251,7 @@ namespace Notepads.Controls.Markdown
             {
                 scrollViewer.HorizontalScrollMode = ScrollMode.Auto;
                 scrollViewer.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+                KeepContentAboveHorizontalScrollBar(scrollViewer);
             }
 
             else
@@ -435,7 +436,8 @@ namespace Notepads.Controls.Markdown
             }
 
             var text = CreateTextBlock(localContext);
-            text.Text = CollapseWhitespace(context, element.Text);
+            var codeText = CollapseWhitespace(context, element.Text);
+            text.Inlines.Add(new Run { Text = codeText });
             text.FontFamily = InlineCodeFontFamily ?? FontFamily;
             text.Foreground = InlineCodeForeground ?? Foreground;
 
@@ -480,7 +482,7 @@ namespace Notepads.Controls.Markdown
             {
                 Run run = new Run
                 {
-                    Text = text.Text,
+                    Text = codeText,
                     FontFamily = InlineCodeFontFamily ?? FontFamily,
                     Foreground = InlineCodeForeground ?? Foreground
                 };

@@ -146,6 +146,8 @@
 
         private bool _isContentPreviewPanelOpened;
 
+        public bool IsContentPreviewOpen => _isContentPreviewPanelOpened;
+
         private readonly ResourceLoader _resourceLoader = ResourceLoader.GetForCurrentView();
 
         private CancellationTokenSource _fileStatusCheckerCancellationTokenSource;

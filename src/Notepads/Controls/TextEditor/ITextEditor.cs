@@ -107,6 +107,8 @@
 
         bool TryChangeLineEnding(LineEnding lineEnding);
 
+        bool IsContentPreviewOpen { get; }
+
         void ShowHideContentPreview();
 
         void OpenContentPreview();

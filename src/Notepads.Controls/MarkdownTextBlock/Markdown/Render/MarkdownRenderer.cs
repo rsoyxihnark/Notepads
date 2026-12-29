@@ -11,6 +11,8 @@ namespace Notepads.Controls.Markdown
 
     public partial class MarkdownRenderer : MarkdownRendererBase
     {
+        private const double HorizontalScrollBarHeight = 12;
+
         public MarkdownRenderer(MarkdownDocument document, ILinkRegister linkRegister, IImageResolver imageResolver, ICodeBlockResolver codeBlockResolver)
             : base(document)
         {
@@ -82,6 +84,17 @@ namespace Notepads.Controls.Markdown
                 FlowDirection = FlowDirection
             };
             return result;
+        }
+
+        private static void KeepContentAboveHorizontalScrollBar(ScrollViewer viewer)
+        {
+            var padding = viewer.Padding;
+
+            viewer.RegisterPropertyChangedCallback(ScrollViewer.ComputedHorizontalScrollBarVisibilityProperty, (sender, property) =>
+            {
+                var scrollBarHeight = viewer.ComputedHorizontalScrollBarVisibility == Visibility.Visible ? HorizontalScrollBarHeight : 0;
+                viewer.Padding = new Thickness(padding.Left, padding.Top, padding.Right, padding.Bottom + scrollBarHeight);
+            });
         }
 
         protected void AlterChildRuns(Span parentSpan, Action<Span, Run> action)

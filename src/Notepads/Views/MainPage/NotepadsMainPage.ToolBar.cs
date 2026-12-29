@@ -4,6 +4,8 @@
     using Windows.UI.Xaml.Controls;
     using Notepads.Controls.TextEditor;
     using Notepads.Services;
+    using Notepads.Utilities;
+    using Windows.UI.Xaml;
 
     public sealed partial class NotepadsMainPage
     {
@@ -21,6 +23,9 @@
             RemoveDuplicateLinesButton.Click += (sender, args) => RemoveDuplicateSelectedLines(NotepadsCore.GetSelectedTextEditor());
             CompareFilesButton.Click += async (sender, args) => await CompareFilesAsync(NotepadsCore.GetSelectedTextEditor());
 
+            ToolTipService.SetToolTip(PreviewToggleButton, _resourceLoader.GetString("ToolBar_PreviewToggleButton_ToolTip"));
+            PreviewToggleButton.Click += (sender, args) => SwitchPreview(NotepadsCore.GetSelectedTextEditor());
+
             UpdateToolBar(null);
         }
 
@@ -29,6 +34,30 @@
             var canEditSelectedLines = textEditor != null && textEditor.CanEditSelectedLines();
             SortLinesButton.IsEnabled = canEditSelectedLines;
             RemoveDuplicateLinesButton.IsEnabled = canEditSelectedLines;
+            UpdatePreviewToggleButton(textEditor);
+        }
+
+        private void UpdatePreviewToggleButton(ITextEditor textEditor)
+        {
+            var isPreviewSupported = textEditor != null && FileTypeUtility.IsPreviewSupported(textEditor.FileType);
+            var isPreviewOpen = isPreviewSupported && textEditor.IsContentPreviewOpen;
+            var text = _resourceLoader.GetString(isPreviewOpen ? "ToolBar_PreviewToggleButton_On" : "ToolBar_PreviewToggleButton_Off");
+
+            PreviewToggleButton.Visibility = isPreviewSupported ? Visibility.Visible : Visibility.Collapsed;
+            PreviewToggleButton.IsChecked = isPreviewOpen;
+            PreviewToggleButton.IsEnabled = isPreviewSupported && textEditor.Mode == TextEditorMode.Editing;
+            PreviewToggleButton.Content = text;
+            AutomationProperties.SetName(PreviewToggleButton, text);
+        }
+
+        private void SwitchPreview(ITextEditor textEditor)
+        {
+            if (textEditor != null && FileTypeUtility.IsPreviewSupported(textEditor.FileType))
+            {
+                textEditor.ShowHideContentPreview();
+            }
+
+            UpdatePreviewToggleButton(textEditor);
         }
 
         private void SortSelectedLines(ITextEditor textEditor)
