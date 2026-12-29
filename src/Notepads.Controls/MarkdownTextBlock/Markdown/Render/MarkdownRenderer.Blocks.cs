@@ -323,6 +323,7 @@ namespace Notepads.Controls.Markdown
                 FontFamily = CodeFontFamily ?? FontFamily,
                 Foreground = brush,
                 LineHeight = FontSize * 1.4,
+                IsTextSelectionEnabled = IsTextSelectionEnabled,
                 FlowDirection = FlowDirection
             };
 

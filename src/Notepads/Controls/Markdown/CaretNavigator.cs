@@ -108,6 +108,43 @@
             return GetNearestPosition(layout, position);
         }
 
+        public static void GetWordRange(ICaretLayout layout, int position, out int start, out int end)
+        {
+            var text = layout.Text;
+            var first = GetFirstPosition(layout);
+            var last = GetLastPosition(layout);
+
+            start = GetNearestPosition(layout, position);
+            end = start;
+
+            if (first == last) return;
+
+            var isAtRunEnd = end == last || IsLineSeparator(text[end]);
+
+            if (isAtRunEnd && (start == first || IsLineSeparator(text[start - 1]))) return;
+
+            var category = GetCategory(text[isAtRunEnd ? start - 1 : start]);
+
+            while (start > first && !IsLineSeparator(text[start - 1]) && GetCategory(text[start - 1]) == category) start--;
+            while (end < last && !IsLineSeparator(text[end]) && GetCategory(text[end]) == category) end++;
+
+            start = GetNearestPosition(layout, start);
+            end = GetNearestPosition(layout, end);
+        }
+
+        public static void GetParagraphRange(ICaretLayout layout, int position, out int start, out int end)
+        {
+            var text = layout.Text;
+            var first = GetFirstPosition(layout);
+            var last = GetLastPosition(layout);
+
+            start = GetNearestPosition(layout, position);
+            end = start;
+
+            while (start > first && text[start - 1] != '\n') start--;
+            while (end < last && text[end] != '\n') end++;
+        }
+
         public static int GetLineStart(ICaretLayout layout, int position, bool isAtLineEnd)
         {
             var top = layout.GetCaretRect(position, isAtLineEnd).Y;
@@ -285,6 +322,11 @@
             if (layout.Text[position] == '\n') return true;
             var segment = FindSegment(layout, position);
             return position == layout.GetSegmentEnd(segment) && layout.GetSegmentStart(segment + 1) == next && next > position;
+        }
+
+        private static bool IsLineSeparator(char character)
+        {
+            return character == '\n' || character == '\r' || character == '\t';
         }
 
         private static bool IsSameLine(double firstTop, double secondTop)

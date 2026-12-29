@@ -36,6 +36,8 @@
             _timer.Tick += Timer_OnTick;
         }
 
+        public bool IsScrolling => _coreWindow != null;
+
         public void Dispose()
         {
             Stop();

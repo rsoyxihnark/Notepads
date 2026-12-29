@@ -17,6 +17,7 @@
     {
         private const double CaretWidth = 2;
         private const double SpaceAroundCaret = 24;
+        private const double LinkDistance = 24;
         private const byte SelectionOpacity = 0x66;
 
         private readonly ScrollViewer _scrollViewer;
@@ -33,8 +34,6 @@
         private bool _isAtLineEnd;
         private double? _verticalMoveX;
         private bool _hasFocus;
-        private RichTextBlock _mousePressedHost;
-        private RichTextBlock _mouseSelectionHost;
 
         public MarkdownCaret(ScrollViewer scrollViewer, MarkdownTextBlock markdownTextBlock, Canvas canvas)
         {
@@ -103,7 +102,6 @@
                 case VirtualKey.C when isControlDown && !isShiftDown:
                     return Copy();
                 case VirtualKey.Escape when _anchor != _position:
-                    ClearMouseSelection();
                     _anchor = _position;
                     Draw();
                     return true;
@@ -112,49 +110,62 @@
             }
         }
 
-        public void OnMousePressed(RichTextBlock host)
+        public bool HasSelection => _anchor != _position;
+
+        public int Anchor => _anchor;
+
+        public bool TryGetPosition(Point point, out int position)
         {
-            if (_mouseSelectionHost != host) ClearMouseSelection();
-            _mousePressedHost = host;
-            _mouseSelectionHost = null;
-            _anchor = _position;
-            Draw();
+            position = 0;
+
+            if (_canvas.ActualHeight <= 0 || !EnsureMap()) return false;
+
+            position = _map.GetPosition(point);
+            return true;
         }
 
-        public void OnMouseReleased(Point point)
+        public bool IsLinkAt(Point point)
         {
+            if (!TryGetPosition(point, out var position) || !_map.IsLink(position)) return false;
+
+            var rect = _map.GetCaretRect(position, true);
+            return Math.Abs(rect.X - point.X) <= LinkDistance && point.Y >= rect.Y && point.Y <= rect.Y + rect.Height;
+        }
+
+        public ScrollViewer GetFrame()
+        {
+            return _map?.GetFrame(_position);
+        }
+
+        public void GetRange(int position, int clickCount, out int start, out int end)
+        {
+            start = position;
+            end = position;
+
             if (!EnsureMap()) return;
 
-            _map.ForgetOffsets();
-            _verticalMoveX = null;
-
-            if (TryGetMouseSelection(_mousePressedHost, out var start, out var end))
+            if (clickCount == 2)
             {
-                _anchor = start;
-                _position = end;
-                _isAtLineEnd = true;
-                _mouseSelectionHost = _mousePressedHost;
+                CaretNavigator.GetWordRange(_map, position, out start, out end);
             }
-            else
+            else if (clickCount > 2)
             {
-                _position = _map.GetPosition(point);
-                _anchor = _position;
-                _isAtLineEnd = false;
+                CaretNavigator.GetParagraphRange(_map, position, out start, out end);
             }
-
-            Draw();
         }
 
-        private bool TryGetMouseSelection(RichTextBlock host, out int start, out int end)
+        public void ExtendTo(int position)
         {
-            start = -1;
-            end = -1;
+            Select(_anchor, position);
+        }
 
-            if (host?.SelectionStart == null || host.SelectionEnd == null || host.SelectionStart.Offset == host.SelectionEnd.Offset) return false;
-
-            start = _map.GetPosition(host, host.SelectionStart);
-            end = _map.GetPosition(host, host.SelectionEnd);
-            return start >= 0 && end >= 0 && start != end;
+        public void Select(int anchor, int position)
+        {
+            _anchor = anchor;
+            _position = position;
+            _isAtLineEnd = position > anchor;
+            _verticalMoveX = null;
+            Draw();
         }
 
         private void MoveLeft(bool isByWord, bool isSelecting)
@@ -192,7 +203,6 @@
 
         private void MoveTo(int position, bool isSelecting, bool isAtLineEnd = false)
         {
-            ClearMouseSelection();
             _position = position;
             _isAtLineEnd = isAtLineEnd;
             _verticalMoveX = null;
@@ -201,9 +211,10 @@
             ScrollToCaret();
         }
 
-        private void SelectAll()
+        public void SelectAll()
         {
-            ClearMouseSelection();
+            if (!EnsureMap()) return;
+
             _anchor = CaretNavigator.GetFirstPosition(_map);
             _position = CaretNavigator.GetLastPosition(_map);
             _isAtLineEnd = true;
@@ -211,9 +222,9 @@
             Draw();
         }
 
-        private bool Copy()
+        public bool Copy()
         {
-            if (_mouseSelectionHost != null || _anchor == _position) return false;
+            if (!HasSelection || !EnsureMap()) return false;
 
             try
             {
@@ -229,13 +240,6 @@
             }
 
             return true;
-        }
-
-        private void ClearMouseSelection()
-        {
-            if (_mouseSelectionHost == null) return;
-            _mouseSelectionHost.Select(_mouseSelectionHost.ContentStart, _mouseSelectionHost.ContentStart);
-            _mouseSelectionHost = null;
         }
 
         private bool EnsureMap()
@@ -270,17 +274,29 @@
 
         private void Draw()
         {
-            if (!_hasFocus || _canvas.ActualHeight <= 0 || !EnsureMap())
+            if (_canvas.ActualHeight <= 0 || (!_hasFocus && !HasSelection) || !EnsureMap())
             {
-                _blinkTimer.Stop();
-                _caret.Visibility = Visibility.Collapsed;
-                if (_map == null || _map.SegmentCount == 0) _selection.Data = null;
+                HideCaret();
+                _selection.Data = null;
                 return;
             }
 
-            _map.ForgetOffsets();
             DrawSelection();
-            DrawCaret();
+
+            if (_hasFocus)
+            {
+                DrawCaret();
+            }
+            else
+            {
+                HideCaret();
+            }
+        }
+
+        private void HideCaret()
+        {
+            _blinkTimer.Stop();
+            _caret.Visibility = Visibility.Collapsed;
         }
 
         private void DrawCaret()
@@ -307,7 +323,7 @@
 
         private void DrawSelection()
         {
-            if (_mouseSelectionHost != null || _anchor == _position)
+            if (!HasSelection)
             {
                 _selection.Data = null;
                 return;
@@ -380,20 +396,23 @@
 
         private void ScrollViewer_OnViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
-            if (_map != null && _hasFocus && _anchor != _position && _mouseSelectionHost == null) Draw();
+            if (_map != null && HasSelection) Draw();
         }
 
         private void Frame_OnViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
-            if (_hasFocus) Draw();
+            _map?.ForgetOffsets();
+            Draw();
         }
 
         private void MarkdownTextBlock_OnMarkdownRendered(object sender, MarkdownRenderedEventArgs e)
         {
-            _mousePressedHost = null;
-            _mouseSelectionHost = null;
             ForgetMap();
-            _ = _canvas.Dispatcher.RunAsync(CoreDispatcherPriority.Low, Draw);
+            _ = _canvas.Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
+            {
+                ForgetMap();
+                Draw();
+            });
         }
 
         private void MarkdownTextBlock_OnSizeChanged(object sender, SizeChangedEventArgs e)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0
+
+- Dragging the mouse in the Markdown preview now selects text across paragraphs, lists, tables and code blocks
+- The Markdown preview now scrolls by itself while you drag a selection past its top or bottom edge
+- Triple-clicking in the Markdown preview now selects the whole paragraph, and Shift+click extends the selection
+- Right-clicking the Markdown preview now offers Copy for everything selected and Select All for the whole file
+- Fixed the text cursor in the Markdown preview jumping when you click its scrollbar
+
 ## 2.4.0
 
 - Scrollbars now always stay at full size when there is more to scroll, including the ones under code blocks in the Markdown preview

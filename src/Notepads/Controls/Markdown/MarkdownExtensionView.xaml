@@ -61,6 +61,7 @@
                 <controls:MarkdownTextBlock x:Name="MarkdownTextBlock"
                                             Margin="0"
                                             Padding="0"
+                                            IsTextSelectionEnabled="False"
                                             Background="Transparent"
                                             CodeBackground="{ThemeResource MarkdownPreviewCodeBlockBackground}"
                                             CodeBorderBrush="{ThemeResource MarkdownPreviewCodeBlockBorderBrush}"

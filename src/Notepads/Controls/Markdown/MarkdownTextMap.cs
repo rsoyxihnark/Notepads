@@ -14,6 +14,8 @@
         private readonly UIElement _origin;
         private readonly StringBuilder _text = new StringBuilder();
         private readonly List<Segment> _segments = new List<Segment>();
+        private readonly List<Host> _hosts = new List<Host>();
+        private readonly Dictionary<FrameworkElement, Host> _hostsByElement = new Dictionary<FrameworkElement, Host>();
         private readonly Dictionary<FrameworkElement, Point> _hostOffsets = new Dictionary<FrameworkElement, Point>();
 
         public MarkdownTextMap(UIElement content, UIElement origin)
@@ -79,40 +81,64 @@
             return new Rect(offset.X, offset.Y, element.ActualWidth, element.ActualHeight);
         }
 
-        public int GetPosition(FrameworkElement host, TextPointer pointer)
-        {
-            var nearest = -1;
-
-            foreach (var segment in _segments)
-            {
-                if (segment.Host != host) continue;
-
-                var start = segment.Run.ContentStart.Offset;
-                nearest = segment.Start + Math.Max(0, Math.Min(pointer.Offset - start, segment.Length));
-
-                if (pointer.Offset <= start + segment.Length) break;
-            }
-
-            return nearest;
-        }
-
         public int GetPosition(Point point)
         {
-            var nearest = 0;
+            Host nearestHost = null;
             var nearestDistance = double.MaxValue;
 
-            foreach (var host in _segments.Select(segment => segment.Host).Distinct())
+            foreach (var host in _hosts)
             {
-                var bounds = GetBounds(host);
+                var bounds = GetVisibleBounds(host);
                 var horizontalDistance = Math.Max(Math.Max(bounds.X - point.X, point.X - bounds.X - bounds.Width), 0);
                 var verticalDistance = Math.Max(Math.Max(bounds.Y - point.Y, point.Y - bounds.Y - bounds.Height), 0);
                 var distance = (verticalDistance * 1000) + horizontalDistance;
 
                 if (distance > nearestDistance) continue;
 
-                var position = GetPositionInHost(host, new Point(point.X - bounds.X, point.Y - bounds.Y));
+                nearestHost = host;
+                nearestDistance = distance;
+            }
 
-                if (position < 0) continue;
+            return nearestHost == null ? 0 : GetPositionInHost(nearestHost, point);
+        }
+
+        public bool IsLink(int position)
+        {
+            return _segments.Count > 0 && _segments[CaretNavigator.FindSegment(this, position)].IsLink;
+        }
+
+        private Rect GetVisibleBounds(Host host)
+        {
+            var bounds = GetBounds(host.Element);
+            if (host.Frame == null) return bounds;
+
+            var frameBounds = GetBounds(host.Frame);
+            bounds.Intersect(frameBounds);
+            return bounds.IsEmpty ? frameBounds : bounds;
+        }
+
+        private int GetPositionInHost(Host host, Point point)
+        {
+            var first = _segments[host.FirstSegment];
+            var last = _segments[host.LastSegment];
+
+            if (host.Element is RichTextBlock richTextBlock)
+            {
+                var offset = GetHostOffset(host.Element);
+                var pointer = richTextBlock.GetPositionFromPoint(new Point(point.X - offset.X, point.Y - offset.Y));
+                return pointer == null ? first.Start : GetPosition(host, pointer);
+            }
+
+            var nearest = first.Start;
+            var nearestDistance = double.MaxValue;
+
+            for (var position = first.Start; position <= last.Start + last.Length; position++)
+            {
+                var rect = GetCaretRect(position, true);
+                var verticalDistance = Math.Max(Math.Max(rect.Y - point.Y, point.Y - rect.Y - rect.Height), 0);
+                var distance = (verticalDistance * 1000) + Math.Abs(rect.X - point.X);
+
+                if (distance >= nearestDistance) continue;
 
                 nearest = position;
                 nearestDistance = distance;
@@ -121,16 +147,26 @@
             return nearest;
         }
 
-        private int GetPositionInHost(FrameworkElement host, Point point)
+        private int GetPosition(Host host, TextPointer pointer)
         {
-            if (host is RichTextBlock richTextBlock)
+            var nearest = _segments[host.FirstSegment].Start;
+
+            for (var i = host.FirstSegment; i <= host.LastSegment; i++)
             {
-                var pointer = richTextBlock.GetPositionFromPoint(point);
-                return pointer == null ? -1 : GetPosition(host, pointer);
+                var segment = _segments[i];
+
+                if (segment.Host != host.Element) continue;
+
+                var start = segment.Run.ContentStart.Offset;
+
+                if (pointer.Offset < start && i > host.FirstSegment) break;
+
+                nearest = segment.Start + Math.Max(0, Math.Min(pointer.Offset - start, segment.Length));
+
+                if (pointer.Offset <= start + segment.Length) break;
             }
 
-            var first = _segments.First(segment => segment.Host == host);
-            return point.X < host.ActualWidth / 2 ? first.Start : first.Start + first.Length;
+            return nearest;
         }
 
         private Point GetHostOffset(FrameworkElement host)
@@ -157,12 +193,13 @@
                 case RichTextBlock richTextBlock:
                     foreach (var paragraph in richTextBlock.Blocks.OfType<Paragraph>())
                     {
-                        AddInlines(paragraph.Inlines, richTextBlock, frame);
+                        AddInlines(paragraph.Inlines, richTextBlock, frame, isLink: false);
                         if (!isInline) AddLineBreak();
                     }
                     break;
                 case TextBlock textBlock:
-                    AddInlines(textBlock.Inlines, textBlock, frame);
+                    _ = textBlock.ContentStart;
+                    AddInlines(textBlock.Inlines, textBlock, frame, isLink: false);
                     break;
                 case StackPanel stackPanel:
                     foreach (var child in stackPanel.Children)
@@ -207,18 +244,18 @@
             }
         }
 
-        private void AddInlines(IEnumerable<Inline> inlines, FrameworkElement host, ScrollViewer frame)
+        private void AddInlines(IEnumerable<Inline> inlines, FrameworkElement host, ScrollViewer frame, bool isLink)
         {
             foreach (var inline in inlines)
             {
                 switch (inline)
                 {
                     case Run run when !string.IsNullOrEmpty(run.Text):
-                        _segments.Add(new Segment { Start = _text.Length, Length = run.Text.Length, Run = run, Host = host, Frame = frame });
+                        AddSegment(new Segment { Start = _text.Length, Length = run.Text.Length, Run = run, Host = host, Frame = frame, IsLink = isLink });
                         _text.Append(run.Text);
                         break;
                     case Span span:
-                        AddInlines(span.Inlines, host, frame);
+                        AddInlines(span.Inlines, host, frame, isLink || span is Hyperlink);
                         break;
                     case LineBreak _:
                         _text.Append('\n');
@@ -230,9 +267,33 @@
             }
         }
 
+        private void AddSegment(Segment segment)
+        {
+            if (!_hostsByElement.TryGetValue(segment.Host, out var host))
+            {
+                host = new Host { Element = segment.Host, Frame = segment.Frame, FirstSegment = _segments.Count };
+                _hostsByElement[segment.Host] = host;
+                _hosts.Add(host);
+            }
+
+            host.LastSegment = _segments.Count;
+            _segments.Add(segment);
+        }
+
         private void AddLineBreak()
         {
             if (_text.Length > 0 && _text[_text.Length - 1] != '\n') _text.Append('\n');
+        }
+
+        private sealed class Host
+        {
+            public FrameworkElement Element { get; set; }
+
+            public ScrollViewer Frame { get; set; }
+
+            public int FirstSegment { get; set; }
+
+            public int LastSegment { get; set; }
         }
 
         private sealed class Segment
@@ -246,6 +307,8 @@
             public FrameworkElement Host { get; set; }
 
             public ScrollViewer Frame { get; set; }
+
+            public bool IsLink { get; set; }
         }
     }
 }

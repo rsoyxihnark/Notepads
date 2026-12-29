@@ -18,6 +18,7 @@ A lightweight, modern text editor for Windows. Maintained by rsoyxihnark.
 - **Markdown opens in preview**: `.md` files open directly in a full-window rendered preview, with no side-by-side split.
 - **Back to the editor**: click *Preview on* at the top right, or press **Alt+P**, to switch between the preview and the plain editor.
 - **Keyboard in the preview**: move a text cursor with the arrow keys, Ctrl+arrows, Home, End and Page Up or Down, and hold Shift to select text.
+- **Mouse in the preview**: drag to select across paragraphs, lists, tables and code blocks, and copy it all at once.
 - **Markdown preview**: code blocks and inline code use theme-aware colors with borders, and tables render correctly with any line-ending style.
 - **Code highlighting**: fenced code blocks recognize common language aliases (C++, Python, C#, JavaScript, TypeScript, shell, YAML, Markdown) for syntax highlighting.
 - **Encodings**: Korean (Johab, code page 1361) added to the encoding list, with an automatic fallback on Korean Windows when detection fails.

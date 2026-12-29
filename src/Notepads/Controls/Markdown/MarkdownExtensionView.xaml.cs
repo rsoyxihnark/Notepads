@@ -9,7 +9,7 @@
     using System.Threading.Tasks;
     using TextEditor;
     using Utilities;
-    using Windows.Devices.Input;
+    using Windows.ApplicationModel.Resources;
     using Windows.Storage;
     using Windows.System;
     using Windows.UI.Core;
@@ -27,11 +27,7 @@
 
         private readonly MiddleClickScroller _middleClickScroller;
 
-        private readonly PointerEventHandler _pointerPressedHandler;
-
-        private readonly PointerEventHandler _pointerReleasedHandler;
-
-        private bool _isMousePressed;
+        private readonly MarkdownMouseSelection _mouseSelection;
 
         private bool _isExtensionEnabled;
 
@@ -66,12 +62,36 @@
 
             _caret = new MarkdownCaret(MarkdownScrollViewer, MarkdownTextBlock, CaretCanvas);
             _middleClickScroller = new MiddleClickScroller(MarkdownScrollViewer);
+            _mouseSelection = new MarkdownMouseSelection(this, MarkdownScrollViewer, CaretCanvas, _caret, _middleClickScroller);
 
             PreviewKeyDown += OnPreviewKeyDown;
             GotFocus += OnGotFocus;
             LostFocus += OnLostFocus;
-            AddHandler(PointerPressedEvent, _pointerPressedHandler = OnPointerPressed, handledEventsToo: true);
-            AddHandler(PointerReleasedEvent, _pointerReleasedHandler = OnPointerReleased, handledEventsToo: true);
+
+            MarkdownScrollViewer.ContextFlyout = CreateContextFlyout();
+        }
+
+        private MenuFlyout CreateContextFlyout()
+        {
+            var resourceLoader = ResourceLoader.GetForCurrentView();
+
+            var copyItem = new MenuFlyoutItem
+            {
+                Icon = new SymbolIcon(Symbol.Copy),
+                Text = resourceLoader.GetString("TextEditor_ContextFlyout_CopyButtonDisplayText")
+            };
+            copyItem.Click += (sender, args) => _caret.Copy();
+
+            var selectAllItem = new MenuFlyoutItem
+            {
+                Icon = new SymbolIcon(Symbol.SelectAll),
+                Text = resourceLoader.GetString("TextEditor_ContextFlyout_SelectAllButtonDisplayText")
+            };
+            selectAllItem.Click += (sender, args) => _caret.SelectAll();
+
+            var contextFlyout = new MenuFlyout { Items = { copyItem, selectAllItem } };
+            contextFlyout.Opening += (sender, args) => copyItem.IsEnabled = _caret.HasSelection;
+            return contextFlyout;
         }
 
         private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
@@ -95,19 +115,6 @@
             _caret.ShowFocus(false);
         }
 
-        private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
-        {
-            _isMousePressed = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.Pointer.PointerDeviceType == PointerDeviceType.Mouse;
-            if (_isMousePressed) _caret.OnMousePressed(e.OriginalSource as RichTextBlock);
-        }
-
-        private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
-        {
-            if (!_isMousePressed) return;
-            _isMousePressed = false;
-            _caret.OnMouseReleased(e.GetCurrentPoint(CaretCanvas).Position);
-        }
-
         private async void OnThemeChanged(object sender, ElementTheme theme)
         {
             await Dispatcher.CallOnUIThreadAsync(() =>
@@ -123,8 +130,7 @@
             PreviewKeyDown -= OnPreviewKeyDown;
             GotFocus -= OnGotFocus;
             LostFocus -= OnLostFocus;
-            RemoveHandler(PointerPressedEvent, _pointerPressedHandler);
-            RemoveHandler(PointerReleasedEvent, _pointerReleasedHandler);
+            _mouseSelection.Dispose();
             _caret.Dispose();
             _middleClickScroller.Dispose();
 

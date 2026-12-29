@@ -227,6 +227,7 @@
     <Compile Include="Controls\Markdown\CaretNavigator.cs" />
     <Compile Include="Controls\Markdown\ICaretLayout.cs" />
     <Compile Include="Controls\Markdown\MarkdownCaret.cs" />
+    <Compile Include="Controls\Markdown\MarkdownMouseSelection.cs" />
     <Compile Include="Controls\Markdown\MarkdownTextMap.cs" />
     <Compile Include="Utilities\MiddleClickScroller.cs" />
     <Compile Include="Controls\DiffViewer\DiffChange.cs" />
