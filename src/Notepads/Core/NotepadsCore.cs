@@ -58,6 +58,10 @@
 
         private ITextEditor _textEditorMovingToNewInstance;
 
+        private readonly List<ClosedTextEditor> _closedTextEditors = new List<ClosedTextEditor>();
+
+        private const int MaxClosedTextEditors = 20;
+
         private readonly ResourceLoader _resourceLoader = ResourceLoader.GetForCurrentView();
 
         private readonly CoreDispatcher _dispatcher;
@@ -256,6 +260,74 @@
             textEditor.FileRenamed -= TextEditor_OnFileRenamed;
             textEditor.ReloadFileRequested -= TextEditor_OnReloadFileRequested;
             textEditor.Dispose();
+        }
+
+        public void RememberClosedTextEditor(ITextEditor textEditor)
+        {
+            if (textEditor.EditingFile == null && !textEditor.IsModified) return;
+
+            var closedTextEditor = new ClosedTextEditor
+            {
+                StateMetaData = textEditor.GetTextEditorStateMetaData(),
+                EditingFile = textEditor.EditingFile,
+                Index = Array.IndexOf(GetAllTextEditors(), textEditor)
+            };
+
+            if (closedTextEditor.Index < 0) return;
+
+            if (textEditor.IsModified)
+            {
+                var pendingText = textEditor.RestoreNullCharacters(textEditor.GetText());
+                closedTextEditor.LastSavedText = textEditor.RestoreNullCharacters(textEditor.LastSavedSnapshot.Content);
+                closedTextEditor.PendingText = string.Equals(closedTextEditor.LastSavedText, pendingText) ? null : pendingText;
+            }
+
+            if (textEditor.EditingFile != null)
+            {
+                _closedTextEditors.RemoveAll(closed => string.Equals(closed.EditingFile?.Path, textEditor.EditingFilePath, StringComparison.OrdinalIgnoreCase));
+            }
+
+            _closedTextEditors.Add(closedTextEditor);
+
+            if (_closedTextEditors.Count > MaxClosedTextEditors) _closedTextEditors.RemoveAt(0);
+        }
+
+        public bool TryTakeLastClosedTextEditor(out ClosedTextEditor closedTextEditor)
+        {
+            closedTextEditor = _closedTextEditors.LastOrDefault();
+            return closedTextEditor != null && _closedTextEditors.Remove(closedTextEditor);
+        }
+
+        public async Task ReopenTextEditorAsync(ClosedTextEditor closedTextEditor)
+        {
+            var metaData = closedTextEditor.StateMetaData;
+            var editingFile = closedTextEditor.EditingFile;
+            var lastSavedText = closedTextEditor.LastSavedText;
+
+            if (!metaData.IsModified)
+            {
+                var isFileUnchanged = await FileSystemUtility.GetDateModifiedAsync(editingFile) == metaData.DateModifiedFileTime;
+                var textFile = await FileSystemUtility.ReadFileAsync(editingFile, isFileUnchanged ? EncodingUtility.GetEncodingByName(metaData.LastSavedEncoding) : null);
+                lastSavedText = textFile.Content;
+                metaData.LastSavedEncoding = EncodingUtility.GetEncodingName(textFile.Encoding);
+                metaData.LastSavedLineEnding = LineEndingUtility.GetLineEndingName(textFile.LineEnding);
+                metaData.DateModifiedFileTime = textFile.DateModifiedFileTime;
+            }
+
+            var openedEditor = editingFile == null ? null : GetTextEditor(editingFile);
+
+            if (openedEditor != null)
+            {
+                SwitchTo(openedEditor);
+                NotificationCenter.Instance.PostNotification(_resourceLoader.GetString("TextEditor_NotificationMsg_FileAlreadyOpened"), 2500);
+                return;
+            }
+
+            var textEditors = GetAllTextEditors();
+            var isOnlyEmptyTabOpen = textEditors.Length == 1 && textEditors[0].EditingFile == null && !textEditors[0].IsModified;
+            var atIndex = isOnlyEmptyTabOpen ? -1 : Math.Min(closedTextEditor.Index, textEditors.Length);
+
+            OpenMovedTextEditor(metaData, lastSavedText, closedTextEditor.PendingText, editingFile, atIndex);
         }
 
         public int GetNumberOfOpenedTextEditors()

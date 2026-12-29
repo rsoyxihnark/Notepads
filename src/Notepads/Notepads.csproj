@@ -214,6 +214,7 @@
     <Compile Include="Controls\TextEditor\TextEditorCore.FontSize.cs" />
     <Compile Include="Controls\TextEditor\TextEditorCore.Indentation.cs" />
     <Compile Include="Controls\TextEditor\TextEditorStateMetaData.cs" />
+    <Compile Include="Core\ClosedTextEditor.cs" />
     <Compile Include="Core\INotepadsCore.cs" />
     <Compile Include="Core\ISessionManager.cs" />
     <Compile Include="Core\NotepadsCore.cs" />
@@ -231,10 +232,13 @@
     <Compile Include="Controls\Markdown\MarkdownTextMap.cs" />
     <Compile Include="Utilities\MiddleClickScroller.cs" />
     <Compile Include="Controls\DiffViewer\DiffChange.cs" />
+    <Compile Include="Controls\DiffViewer\DiffMouseSelection.cs" />
     <Compile Include="Controls\DiffViewer\DiffPalette.cs" />
     <Compile Include="Controls\DiffViewer\DiffRow.cs" />
     <Compile Include="Controls\DiffViewer\DiffRowView.cs" />
     <Compile Include="Controls\DiffViewer\DiffSpan.cs" />
+    <Compile Include="Controls\DiffViewer\DiffTextPosition.cs" />
+    <Compile Include="Controls\DiffViewer\DiffTextSelection.cs" />
     <Compile Include="Controls\DiffViewer\SideBySideDiffViewer.xaml.cs">
       <DependentUpon>SideBySideDiffViewer.xaml</DependentUpon>
     </Compile>

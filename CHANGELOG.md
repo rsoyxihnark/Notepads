@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.0
+
+- Added Ctrl+Shift+T, which reopens the last closed tab in its old place, together with any unsaved text it had
+- Pressing Ctrl+Shift+T again goes further back, up to the last 20 tabs closed in that window
+- Dragging the mouse in Compare Files and Preview text changes now selects text across lines, on the side where you start
+- Compare Files and Preview text changes now scroll by themselves while you drag a selection past the top or bottom edge
+- Ctrl+A in Compare Files and Preview text changes now selects all the text on the side you last clicked, and Ctrl+C copies it
+
 ## 2.5.1
 
 - Fixed Ctrl+Shift+Up and Ctrl+Shift+Down scrolling the Markdown preview instead of selecting up to the previous or next block

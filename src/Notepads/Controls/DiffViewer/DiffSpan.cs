@@ -11,5 +11,12 @@
         public int Start { get; }
 
         public int Length { get; }
+
+        public int End => Start + Length;
+
+        public bool IsSameAs(DiffSpan other)
+        {
+            return Start == other.Start && Length == other.Length;
+        }
     }
 }

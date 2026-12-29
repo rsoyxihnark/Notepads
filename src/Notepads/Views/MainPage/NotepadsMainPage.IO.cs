@@ -90,6 +90,26 @@
             }
         }
 
+        private async Task ReopenClosedTabAsync()
+        {
+            if (!NotepadsCore.TryTakeLastClosedTextEditor(out var closedTextEditor)) return;
+
+            try
+            {
+                await NotepadsCore.ReopenTextEditorAsync(closedTextEditor);
+                NotepadsCore.FocusOnSelectedTextEditor();
+            }
+            catch (Exception ex)
+            {
+                var fileOpenErrorDialog = new FileOpenErrorDialog(closedTextEditor.EditingFile?.Path, ex.Message);
+                await DialogManager.OpenDialogAsync(fileOpenErrorDialog, awaitPreviousDialog: false);
+                if (!fileOpenErrorDialog.IsAborted)
+                {
+                    NotepadsCore.FocusOnSelectedTextEditor();
+                }
+            }
+        }
+
         public async Task<bool> OpenFileFromCommandLineAsync(string dir, string args)
         {
             var path = FileSystemUtility.GetFilePathFromCommandLine(dir, args);

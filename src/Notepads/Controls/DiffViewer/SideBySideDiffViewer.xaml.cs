@@ -40,6 +40,8 @@
 
         private readonly Rectangle _visiblePart = new Rectangle { IsHitTestVisible = false };
 
+        private readonly DiffTextSelection _selection = new DiffTextSelection();
+
         private CancellationTokenSource _cancellationTokenSource;
 
         private DiffPalette _palette = new DiffPalette(ThemeSettingsService.ThemeMode);
@@ -48,6 +50,7 @@
         private bool _canMergeIntoLeft;
         private ScrollViewer _rowsScrollViewer;
         private MiddleClickScroller _middleClickScroller;
+        private DiffMouseSelection _mouseSelection;
 
         public SideBySideDiffViewer()
         {
@@ -74,6 +77,8 @@
             MergeIntoLeftButton.Click += MergeIntoLeftButton_OnClick;
             RowsListView.ContainerContentChanging += RowsListView_OnContainerContentChanging;
             RowsListView.ItemClick += RowsListView_OnItemClick;
+            RowsListView.ContextFlyout = CreateContextFlyout();
+            _selection.Changed += Selection_OnChanged;
             OverviewCanvas.SizeChanged += OverviewCanvas_OnSizeChanged;
             OverviewCanvas.PointerPressed += OverviewCanvas_OnPointerPressed;
             OverviewCanvas.PointerMoved += OverviewCanvas_OnPointerMoved;
@@ -97,6 +102,7 @@
             MergeIntoLeftButton.Click -= MergeIntoLeftButton_OnClick;
             RowsListView.ContainerContentChanging -= RowsListView_OnContainerContentChanging;
             RowsListView.ItemClick -= RowsListView_OnItemClick;
+            _selection.Changed -= Selection_OnChanged;
             OverviewCanvas.SizeChanged -= OverviewCanvas_OnSizeChanged;
             OverviewCanvas.PointerPressed -= OverviewCanvas_OnPointerPressed;
             OverviewCanvas.PointerMoved -= OverviewCanvas_OnPointerMoved;
@@ -107,6 +113,7 @@
             if (_rowsScrollViewer != null)
             {
                 _rowsScrollViewer.ViewChanged -= RowsScrollViewer_OnViewChanged;
+                _mouseSelection.Dispose();
                 _middleClickScroller.Dispose();
             }
         }
@@ -122,6 +129,7 @@
                 {
                     _rowsScrollViewer.ViewChanged += RowsScrollViewer_OnViewChanged;
                     _middleClickScroller = new MiddleClickScroller(_rowsScrollViewer);
+                    _mouseSelection = new DiffMouseSelection(this, RowsListView, _rowsScrollViewer, _selection, _middleClickScroller);
                 }
             }
 
@@ -133,12 +141,35 @@
             await Dispatcher.CallOnUIThreadAsync(ShowLoadedRows);
         }
 
+        private MenuFlyout CreateContextFlyout()
+        {
+            var copyItem = new MenuFlyoutItem
+            {
+                Icon = new SymbolIcon(Symbol.Copy),
+                Text = _resourceLoader.GetString("TextEditor_ContextFlyout_CopyButtonDisplayText")
+            };
+            copyItem.Click += (sender, args) => CopyText(_selection.GetText());
+
+            var selectAllItem = new MenuFlyoutItem
+            {
+                Icon = new SymbolIcon(Symbol.SelectAll),
+                Text = _resourceLoader.GetString("TextEditor_ContextFlyout_SelectAllButtonDisplayText")
+            };
+            selectAllItem.Click += (sender, args) => _selection.SelectAll();
+
+            var contextFlyout = new MenuFlyout { Items = { copyItem, selectAllItem } };
+            contextFlyout.Opening += (sender, args) => copyItem.IsEnabled = !_selection.IsEmpty;
+            return contextFlyout;
+        }
+
         private KeyboardCommandHandler GetKeyboardCommandHandler()
         {
             return new KeyboardCommandHandler(new List<IKeyboardCommand<KeyRoutedEventArgs>>
             {
                 new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Escape, (args) => Close()),
                 new KeyboardCommand<KeyRoutedEventArgs>(false, true, false, VirtualKey.D, (args) => Close()),
+                new KeyboardCommand<KeyRoutedEventArgs>(true, false, false, VirtualKey.C, (args) => CopyText(_selection.GetText())),
+                new KeyboardCommand<KeyRoutedEventArgs>(true, false, false, VirtualKey.A, (args) => _selection.SelectAll()),
                 new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Up, (args) => ScrollBy(-60)),
                 new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Down, (args) => ScrollBy(60)),
                 new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.PageUp, (args) => ScrollBy(-RowsListView.ActualHeight)),
@@ -181,6 +212,8 @@
             _cancellationTokenSource = null;
             _diff = null;
             _currentChange = DiffRow.NoChange;
+            _mouseSelection?.Stop();
+            _selection.Reset(Array.Empty<DiffRow>());
             RowsListView.ItemsSource = null;
             UpdateHeader();
             UpdateChangeBar();
@@ -226,6 +259,8 @@
             _diff = diff;
             _currentChange = diff.Changes.Count == 0 ? DiffRow.NoChange : Math.Min(Math.Max(_currentChange, 0), diff.Changes.Count - 1);
 
+            _mouseSelection?.Stop();
+            _selection.Reset(diff.Rows);
             RowsListView.ItemsSource = diff.Rows;
 
             UpdateHeader();
@@ -334,7 +369,7 @@
         {
             if (_diff == null || row == null || !(container?.ContentTemplateRoot is DiffRowView rowView)) return;
 
-            rowView.Show(row, _palette);
+            rowView.Show(row, _palette, _selection.GetSpan(index, isLeft: true), _selection.GetSpan(index, isLeft: false));
 
             if (row.ChangeIndex == DiffRow.NoChange || row.ChangeIndex != _currentChange)
             {
@@ -344,6 +379,19 @@
 
             var change = _diff.Changes[row.ChangeIndex];
             rowView.ShowCurrentChangeFrame(true, index == change.FirstRow, index == change.FirstRow + change.RowCount - 1);
+        }
+
+        private void Selection_OnChanged(object sender, EventArgs e)
+        {
+            if (!(RowsListView.ItemsPanelRoot is ItemsStackPanel panel) || panel.FirstCacheIndex < 0) return;
+
+            for (var i = panel.FirstCacheIndex; i <= panel.LastCacheIndex; i++)
+            {
+                if ((RowsListView.ContainerFromIndex(i) as SelectorItem)?.ContentTemplateRoot is DiffRowView rowView)
+                {
+                    rowView.ShowSelection(_selection.GetSpan(i, isLeft: true), _selection.GetSpan(i, isLeft: false));
+                }
+            }
         }
 
         private void RowsListView_OnItemClick(object sender, ItemClickEventArgs e)

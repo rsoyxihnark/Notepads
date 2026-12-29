@@ -137,6 +137,7 @@
                 new KeyboardCommand<KeyRoutedEventArgs>(true, false, true, VirtualKey.Tab, (args) => NotepadsCore.SwitchTo(false)),
                 new KeyboardCommand<KeyRoutedEventArgs>(true, false, false, VirtualKey.N, (args) => NotepadsCore.OpenNewTextEditor(_defaultNewFileName)),
                 new KeyboardCommand<KeyRoutedEventArgs>(true, false, false, VirtualKey.T, (args) => NotepadsCore.OpenNewTextEditor(_defaultNewFileName)),
+                new KeyboardCommand<KeyRoutedEventArgs>(true, false, true, VirtualKey.T, async (args) => await ReopenClosedTabAsync()),
                 new KeyboardCommand<KeyRoutedEventArgs>(true, false, false, VirtualKey.O, async (args) => await OpenNewFilesAsync()),
                 new KeyboardCommand<KeyRoutedEventArgs>(true, false, false, VirtualKey.S, async (args) => await SaveAsync(NotepadsCore.GetSelectedTextEditor(), saveAs: false, ignoreUnmodifiedDocument: true)),
                 new KeyboardCommand<KeyRoutedEventArgs>(true, false, true, VirtualKey.S, async (args) => await SaveAsync(NotepadsCore.GetSelectedTextEditor(), saveAs: true)),
@@ -540,7 +541,7 @@
             }
             else if (!textEditor.IsModified)
             {
-                NotepadsCore.DeleteTextEditor(textEditor);
+                CloseTab(textEditor);
             }
             else
             {
@@ -551,14 +552,14 @@
                     {
                         if (NotepadsCore.GetAllTextEditors().Contains(textEditor) && await SaveAsync(textEditor, saveAs: false))
                         {
-                            NotepadsCore.DeleteTextEditor(textEditor);
+                            CloseTab(textEditor);
                         }
                     },
                     skipSavingAction: () =>
                     {
                         if (NotepadsCore.GetAllTextEditors().Contains(textEditor))
                         {
-                            NotepadsCore.DeleteTextEditor(textEditor);
+                            CloseTab(textEditor);
                         }
                     });
 
@@ -577,6 +578,12 @@
                     NotepadsCore.FocusOnSelectedTextEditor();
                 }
             }
+        }
+
+        private void CloseTab(ITextEditor textEditor)
+        {
+            NotepadsCore.RememberClosedTextEditor(textEditor);
+            NotepadsCore.DeleteTextEditor(textEditor);
         }
 
         private void OnTextEditorKeyDown(object sender, KeyRoutedEventArgs e)

@@ -281,7 +281,7 @@
             return tokens;
         }
 
-        private static bool IsWordCharacter(char character)
+        internal static bool IsWordCharacter(char character)
         {
             return char.IsLetterOrDigit(character) || character == '_';
         }

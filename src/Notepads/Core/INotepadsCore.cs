@@ -58,6 +58,12 @@
 
         void DeleteTextEditor(ITextEditor textEditor);
 
+        void RememberClosedTextEditor(ITextEditor textEditor);
+
+        bool TryTakeLastClosedTextEditor(out ClosedTextEditor closedTextEditor);
+
+        Task ReopenTextEditorAsync(ClosedTextEditor closedTextEditor);
+
         int GetNumberOfOpenedTextEditors();
 
         bool TryGetSharingContent(ITextEditor textEditor, out string title, out string content);

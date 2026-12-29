@@ -28,10 +28,12 @@ A lightweight, modern text editor for Windows. Maintained by rsoyxihnark.
 - **Word count**: the status bar shows how many words the file has, and how many of them are selected.
 - **Toolbar**: *Sort A-Z* and *Remove duplicate lines* sit under the tabs and change only the lines you select, with *Compare Files* next to them.
 - **Compare Files**: see the differences between two open tabs, or any two files you pick, side by side, and step through them one change at a time.
+- **Select across lines in Compare Files**: drag over as many lines as you want on either side, and copy them with Ctrl+C.
 - **Merge without surprises**: *Merge change* moves a change from one side to the other and leaves the tab modified; nothing is written to disk until you save.
 - **Whole file names on tabs**: tabs widen to show long names when there is room.
 - **Scrollbars that stay put**: scrollbars keep their full size whenever there is more to scroll, and clicking the mouse wheel scrolls the page.
 - **Tabs that travel**: drag a tab out of the window to open it in a new one, unsaved text included, or right-click it for *Save As*.
+- **Reopen closed tabs**: Ctrl+Shift+T brings back the last closed tab, unsaved text included, and each press goes one tab further back.
 - **New tabs name themselves**: an unsaved tab takes its name from its first line, and *Save* suggests the same name.
 - **Create from the command line**: `notepads <file>` offers to create a file that doesn't exist yet.
 - **Local images and links**: the Markdown preview shows images stored on your PC and opens links to local files.
