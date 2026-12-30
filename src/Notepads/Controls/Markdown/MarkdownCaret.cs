@@ -283,7 +283,7 @@
             if (_canvas.ActualHeight <= 0 || (!_hasFocus && !HasSelection) || !EnsureMap())
             {
                 HideCaret();
-                _selection.Data = null;
+                HideSelection();
                 return;
             }
 
@@ -331,7 +331,7 @@
         {
             if (!HasSelection)
             {
-                _selection.Data = null;
+                HideSelection();
                 return;
             }
 
@@ -347,6 +347,12 @@
             var accentColor = ThemeSettingsService.AppAccentColor;
             _selection.Fill = new SolidColorBrush(Color.FromArgb(SelectionOpacity, accentColor.R, accentColor.G, accentColor.B));
             _selection.Data = geometry;
+            _selection.Visibility = Visibility.Visible;
+        }
+
+        private void HideSelection()
+        {
+            _selection.Visibility = Visibility.Collapsed;
         }
 
         private static Rect? Clip(Rect rect, Rect bounds)

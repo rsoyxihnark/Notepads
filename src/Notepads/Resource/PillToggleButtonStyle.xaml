@@ -51,21 +51,21 @@
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
                                         <Setter Target="Pill.Background" Value="{ThemeResource SystemControlForegroundAccentBrush}"/>
-                                        <Setter Target="Pill.BorderBrush" Value="{ThemeResource SystemControlForegroundAccentBrush}"/>
+                                        <Setter Target="Pill.BorderThickness" Value="0"/>
                                         <Setter Target="PillContent.Foreground" Value="White"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="CheckedPointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlForegroundAccentBrush}"/>
-                                        <Setter Target="Pill.BorderBrush" Value="{ThemeResource SystemControlForegroundBaseHighBrush}"/>
+                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlHighlightListAccentHighBrush}"/>
+                                        <Setter Target="Pill.BorderThickness" Value="0"/>
                                         <Setter Target="PillContent.Foreground" Value="White"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="CheckedPressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlForegroundAccentBrush}"/>
-                                        <Setter Target="Pill.BorderBrush" Value="{ThemeResource SystemControlForegroundAccentBrush}"/>
+                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlHighlightListAccentMediumBrush}"/>
+                                        <Setter Target="Pill.BorderThickness" Value="0"/>
                                         <Setter Target="PillContent.Foreground" Value="White"/>
                                     </VisualState.Setters>
                                 </VisualState>

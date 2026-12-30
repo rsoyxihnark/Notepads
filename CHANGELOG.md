@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.4
+
+- Fixed the arrow keys not moving the text cursor or clearing the selection after selecting text in the Markdown preview
+- Fixed the edges of the Preview on button looking pixelated
+- The Preview on button no longer gets a white outline under the mouse, its color changes slightly instead
+
 ## 2.6.3
 
 - Fixed Notepads Setup taking minutes when Notepads was still running in the background during an update
