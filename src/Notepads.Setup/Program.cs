@@ -33,8 +33,6 @@ namespace Notepads.Setup
         private static readonly string[] EditHandlerClasses = { "batfile", "cmdfile", "txtfile" };
         private static readonly string[] FileActivationValues = { "ActivatableClassId", PackageIdValue, ContractIdValue, "DesiredInitialViewState" };
 
-        private static string _installedFamilyName;
-
         private static string Version => Application.ProductVersion;
 
         private static string AliasPath => Path.Combine(
@@ -56,17 +54,16 @@ namespace Notepads.Setup
 
                 if (answer != DialogResult.OK) return 1;
 
-                return Run("Removing Notepads...", UninstallAsync, "Notepads is removed.", null);
+                return Run("Removing Notepads...", UninstallAsync, "Notepads is removed.");
             }
 
             return Run(
                 $"Installing Notepads {Version}...",
                 InstallAsync,
-                $"Notepads {Version} is installed. Right-click Edit on .txt, .bat and .cmd files now opens Notepads.",
-                LaunchNotepads);
+                $"Notepads {Version} is installed. Right-click Edit on .txt, .bat and .cmd files now opens Notepads.");
         }
 
-        private static int Run(string message, Func<Task> work, string done, Action after)
+        private static int Run(string message, Func<Task> work, string done)
         {
             using (var form = new ProgressForm(Title, message, work))
             {
@@ -80,7 +77,6 @@ namespace Notepads.Setup
             }
 
             MessageBox.Show(done, Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            after?.Invoke();
             return 0;
         }
 
@@ -115,8 +111,6 @@ namespace Notepads.Setup
                 AllowFileAccess(package.Id.FamilyName);
                 RegisterEditHandler(package.Id.FullName);
                 RemoveCertificates(certificate.Thumbprint);
-
-                _installedFamilyName = package.Id.FamilyName;
             }
             finally
             {
@@ -372,19 +366,6 @@ namespace Notepads.Setup
             {
                 return command?.GetValue(string.Empty) is string value &&
                        value.IndexOf(AliasMarker, StringComparison.OrdinalIgnoreCase) >= 0;
-            }
-        }
-
-        private static void LaunchNotepads()
-        {
-            if (string.IsNullOrEmpty(_installedFamilyName)) return;
-
-            try
-            {
-                Process.Start("explorer.exe", @"shell:AppsFolder\" + _installedFamilyName + "!App");
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
             }
         }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.7
+
+- Notepads Setup no longer opens Notepads by itself when the installation finishes
+
 ## 2.6.6
 
 - Fixed blocks of the selection color staying on other text in the Markdown preview after the selection changed
