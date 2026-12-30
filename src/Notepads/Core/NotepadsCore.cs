@@ -354,18 +354,6 @@
             return false;
         }
 
-        public bool HaveNonemptyTextEditor()
-        {
-            if (_sets.Items == null || _sets.Items.Count <= 1) return false;
-            foreach (SetsViewItem setsItem in _sets.Items)
-            {
-                if (!(setsItem.Content is ITextEditor textEditor)) continue;
-                if (string.IsNullOrEmpty(textEditor.GetText())) continue;
-                return true;
-            }
-            return false;
-        }
-
         public void ChangeLineEnding(ITextEditor textEditor, LineEnding lineEnding)
         {
             textEditor.TryChangeLineEnding(lineEnding);

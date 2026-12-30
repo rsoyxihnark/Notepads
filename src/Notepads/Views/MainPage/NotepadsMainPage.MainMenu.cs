@@ -1,6 +1,5 @@
 ﻿namespace Notepads.Views.MainPage
 {
-    using Windows.Graphics.Printing;
     using Windows.UI.ViewManagement;
     using Windows.UI.Xaml;
     using Windows.UI.Xaml.Controls.Primitives;
@@ -24,8 +23,6 @@
             MenuCompareFilesButton.Click += async (sender, args) => await CompareFilesAsync(NotepadsCore.GetSelectedTextEditor());
             MenuFullScreenButton.Click += (sender, args) => EnterExitFullScreenMode();
             MenuCompactOverlayButton.Click += (sender, args) => EnterExitCompactOverlayMode();
-            MenuPrintButton.Click += async (sender, args) => await PrintAsync(NotepadsCore.GetSelectedTextEditor());
-            MenuPrintAllButton.Click += async (sender, args) => await PrintAllAsync(NotepadsCore.GetAllTextEditors());
             MenuSettingsButton.Click += (sender, args) => RootSplitView.IsPaneOpen = true;
 
             if (!App.IsPrimaryInstance)
@@ -37,21 +34,11 @@
             if (App.IsGameBarWidget)
             {
                 MenuFullScreenSeparator.Visibility = Visibility.Collapsed;
-                MenuPrintSeparator.Visibility = Visibility.Collapsed;
                 MenuSettingsSeparator.Visibility = Visibility.Collapsed;
 
                 MenuCompactOverlayButton.Visibility = Visibility.Collapsed;
                 MenuFullScreenButton.Visibility = Visibility.Collapsed;
-                MenuPrintButton.Visibility = Visibility.Collapsed;
-                MenuPrintAllButton.Visibility = Visibility.Collapsed;
                 MenuSettingsButton.Visibility = Visibility.Collapsed;
-            }
-
-            if (!PrintManager.IsSupported())
-            {
-                MenuPrintButton.Visibility = Visibility.Collapsed;
-                MenuPrintAllButton.Visibility = Visibility.Collapsed;
-                MenuPrintSeparator.Visibility = Visibility.Collapsed;
             }
 
             MainMenuButtonFlyout.Opening += MainMenuButtonFlyout_Opening;
@@ -67,8 +54,6 @@
                 MenuSaveAsButton.IsEnabled = false;
                 MenuFindButton.IsEnabled = false;
                 MenuReplaceButton.IsEnabled = false;
-                MenuPrintButton.IsEnabled = false;
-                MenuPrintAllButton.IsEnabled = false;
             }
             else if (selectedTextEditor.IsEditorEnabled() == false)
             {
@@ -83,12 +68,6 @@
                 MenuSaveAsButton.IsEnabled = true;
                 MenuFindButton.IsEnabled = true;
                 MenuReplaceButton.IsEnabled = true;
-
-                if (PrintManager.IsSupported())
-                {
-                    MenuPrintButton.IsEnabled = !string.IsNullOrEmpty(selectedTextEditor.GetText());
-                    MenuPrintAllButton.IsEnabled = NotepadsCore.HaveNonemptyTextEditor();
-                }
             }
 
             MenuCompareFilesButton.IsEnabled = selectedTextEditor != null;

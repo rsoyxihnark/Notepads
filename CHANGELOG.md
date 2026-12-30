@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.10
+
+- Fixed the arrow keys doing nothing in the Markdown preview after selecting text by dragging the mouse
+- Fixed Ctrl+C not copying text selected by dragging the mouse in the Markdown preview
+- Removed Print and Print All from the main menu, while Ctrl+P and Ctrl+Shift+P still print
+
 ## 2.6.9
 
 - Removed Open Recent from the main menu, so Notepads no longer keeps a list of the files you opened or saved

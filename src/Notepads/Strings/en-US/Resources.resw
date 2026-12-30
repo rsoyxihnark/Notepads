@@ -140,9 +140,6 @@
   <data name="MainMenu_Button_Open.Text" xml:space="preserve">
     <value>Open...</value>
   </data>
-  <data name="MainMenu_Button_Print.Text" xml:space="preserve">
-    <value>Print...</value>
-  </data>
   <data name="MainMenu_Button_Replace.Text" xml:space="preserve">
     <value>Replace...</value>
   </data>
@@ -358,9 +355,6 @@
   </data>
   <data name="GoTo_GoToBarLabel.Text" xml:space="preserve">
     <value>Go To:</value>
-  </data>
-  <data name="MainMenu_Button_PrintAll.Text" xml:space="preserve">
-    <value>Print All...</value>
   </data>
   <data name="Print_ErrorMsg_DecimalOutOfRange" xml:space="preserve">
     <value>Can only accept upto one decimal place</value>

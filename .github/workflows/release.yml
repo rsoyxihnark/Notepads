@@ -107,6 +107,10 @@ jobs:
           Copy-Item 'src\Notepads.Setup\bin\Release\Notepads-Setup.exe' (Join-Path $env:DIST_DIR "Notepads-Setup-$($env:VERSION).exe")
           Get-ChildItem $env:DIST_DIR | Format-Table Name, Length
 
+      - name: Try the Markdown preview with the mouse and the keyboard
+        shell: pwsh
+        run: .github/scripts/preview-check.ps1 -Setup (Join-Path $env:DIST_DIR "Notepads-Setup-$($env:VERSION).exe")
+
       - name: Publish release
         if: needs.gate.outputs.release == 'true'
         shell: bash

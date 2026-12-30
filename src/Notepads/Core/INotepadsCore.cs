@@ -70,8 +70,6 @@
 
         bool HaveUnsavedTextEditor();
 
-        bool HaveNonemptyTextEditor();
-
         void ChangeLineEnding(ITextEditor textEditor, LineEnding lineEnding);
 
         void SwitchTo(bool next);
