@@ -128,9 +128,26 @@
             catch (Exception ex)
             {
                 LoggingService.LogError($"[{nameof(NotepadsMainPage)}] Failed to open file from command line: {ex.Message}");
+                await ShowCommandLineErrorAsync(path, ex);
             }
 
             return file != null && await OpenFileAsync(file);
+        }
+
+        private async Task ShowCommandLineErrorAsync(string path, Exception exception)
+        {
+            var isFileAccessTurnedOff = exception is UnauthorizedAccessException && FileAccessUtility.IsTurnedOff();
+            var dialog = isFileAccessTurnedOff ? (NotepadsDialog)new FileAccessDialog(path) : new FileOpenErrorDialog(path, exception.Message);
+            var result = await DialogManager.OpenDialogAsync(dialog, awaitPreviousDialog: true);
+
+            if (isFileAccessTurnedOff && result == ContentDialogResult.Primary)
+            {
+                await FileAccessUtility.OpenSettingsAsync();
+            }
+            else if (!dialog.IsAborted)
+            {
+                NotepadsCore.FocusOnSelectedTextEditor();
+            }
         }
 
         private async Task<StorageFile> CreateFileAsync(string path)

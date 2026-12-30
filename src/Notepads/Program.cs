@@ -5,6 +5,7 @@
     using System.Threading.Tasks;
     using Notepads.Services;
     using Notepads.Settings;
+    using Notepads.Utilities;
     using Windows.ApplicationModel;
     using Windows.ApplicationModel.Activation;
 
@@ -24,7 +25,7 @@
             }
             else if (activatedArgs is CommandLineActivatedEventArgs)
             {
-                RedirectOrCreateNewInstance();
+                RedirectOrCreateNewInstance(isCommandLine: true);
             }
             else if (activatedArgs is ProtocolActivatedEventArgs protocolActivatedEventArgs)
             {
@@ -70,7 +71,7 @@
             Windows.UI.Xaml.Application.Start(p => new App());
         }
 
-        private static void RedirectOrCreateNewInstance()
+        private static void RedirectOrCreateNewInstance(bool isCommandLine = false)
         {
             var instance = (GetLastActiveInstance() ?? AppInstance.FindOrRegisterInstanceForKey(App.InstanceId.ToString()));
 
@@ -86,6 +87,7 @@
                 }
                 else
                 {
+                    if (isCommandLine) RedirectedProcessUtility.RememberCurrentProcess();
                     instance.RedirectActivationTo();
                 }
             }

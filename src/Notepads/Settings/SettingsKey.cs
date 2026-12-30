@@ -5,6 +5,7 @@
         internal static string AppVersionStr = "AppVersionStr";
         internal static string IsJumpListOutOfDateBool = "IsJumpListOutOfDateBool";
         internal static string ActiveInstanceIdStr = "ActiveInstanceIdStr";
+        internal static string RedirectedProcessesStr = "RedirectedProcessesStr";
         internal static string ExitWhenLastTabClosed = "ExitWhenLastTabClosed";
         internal static string AlwaysOpenNewWindowBool = "AlwaysOpenNewWindowBool";
 

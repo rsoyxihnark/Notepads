@@ -614,6 +614,18 @@
   <data name="EncodingLossWarningDialog_Title" xml:space="preserve">
     <value>Some characters will be lost</value>
   </data>
+  <data name="FileAccessDialog_CloseButtonText" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="FileAccessDialog_Content" xml:space="preserve">
+    <value>Windows doesn't let Notepads open "{0}". Turn on Notepads under Privacy &amp; security &gt; File system in Windows Settings, then open the file again.</value>
+  </data>
+  <data name="FileAccessDialog_PrimaryButtonText" xml:space="preserve">
+    <value>Open Settings</value>
+  </data>
+  <data name="FileAccessDialog_Title" xml:space="preserve">
+    <value>File access is off</value>
+  </data>
   <data name="FileCreateDialog_CloseButtonText" xml:space="preserve">
     <value>Cancel</value>
   </data>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.2
+
+- Fixed files opened from the command line showing an empty Untitled.txt when Windows doesn't let Notepads read them
+- Notepads now tells you when Windows blocks a file opened from the command line, and Open Settings takes you to the right switch
+- Fixed files opened from the command line leaving a Notepads process in memory each time Notepads was already open
+
 ## 2.6.1
 
 - Fixed right-click Edit failing with "Windows cannot access the specified device, path or file" on files inside a hidden folder

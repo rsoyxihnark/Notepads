@@ -24,7 +24,7 @@ A lightweight, modern text editor for Windows. Maintained by rsoyxihnark.
 - **Encodings**: Korean (Johab, code page 1361) added to the encoding list, with an automatic fallback on Korean Windows when detection fails.
 - **Right-click Edit opens Notepads**: `.txt`, `.bat` and `.cmd` files are recognized as supported editor file types.
 - **Set up by Notepads Setup**: right-click -> *Edit* on a `.txt`, `.bat` or `.cmd` file opens it in Notepads instead of Windows Notepad, and double-click still opens or runs the file normally.
-- **File access**: the app declares `broadFileSystemAccess`, and Notepads Setup turns it on, so command-line and Edit opens can read files from any folder.
+- **File access**: right-click *Edit* needs no permission. `notepads <file>` from another folder needs Notepads turned on under *Privacy & security > File system* in Windows, and Notepads tells you when it is off.
 - **Word count**: the status bar shows how many words the file has, and how many of them are selected.
 - **Toolbar**: *Sort A-Z* and *Remove duplicate lines* sit under the tabs and change only the lines you select, with *Compare Files* next to them.
 - **Compare Files**: see the differences between two open tabs, or any two files you pick, side by side, and step through them one change at a time.
@@ -48,7 +48,7 @@ A lightweight, modern text editor for Windows. Maintained by rsoyxihnark.
 The release contains one file, `Notepads-Setup-<version>.exe`.
 
 1. Run it and approve the Windows prompt. If SmartScreen stops it, choose *More info*, then *Run anyway*.
-2. Setup trusts the release's own certificate, installs Notepads with the Windows components it needs, turns on its file access and sets up right-click *Edit*.
+2. Setup trusts the release's own certificate, installs Notepads with the Windows components it needs and sets up right-click *Edit*.
 
 To remove Notepads together with its right-click *Edit* and its certificate, run `Notepads-Setup-<version>.exe /uninstall`.
 

@@ -1,6 +1,7 @@
 ﻿namespace Notepads.Services
 {
     using System.Threading.Tasks;
+    using Notepads.Utilities;
     using Notepads.Views.MainPage;
     using Windows.ApplicationModel.Activation;
     using Windows.UI.Xaml.Controls;
@@ -82,9 +83,10 @@
                     rootFrame.Navigate(typeof(NotepadsMainPage), commandLineActivatedEventArgs);
                     break;
                 case NotepadsMainPage mainPage:
-                    await mainPage.OpenFileFromCommandLineAsync(
-                        commandLineActivatedEventArgs.Operation.CurrentDirectoryPath,
-                        commandLineActivatedEventArgs.Operation.Arguments);
+                    var currentDirectoryPath = commandLineActivatedEventArgs.Operation.CurrentDirectoryPath;
+                    var arguments = commandLineActivatedEventArgs.Operation.Arguments;
+                    _ = RedirectedProcessUtility.EndRememberedProcessesAsync();
+                    await mainPage.OpenFileFromCommandLineAsync(currentDirectoryPath, arguments);
                     break;
             }
         }
