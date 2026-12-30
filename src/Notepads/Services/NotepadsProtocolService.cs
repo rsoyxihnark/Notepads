@@ -10,15 +10,13 @@
     {
         Unrecognized,
         OpenNewInstance,
-        OpenTabInNewInstance,
-        OpenFile
+        OpenTabInNewInstance
     }
 
     public static class NotepadsProtocolService
     {
         private const string NewInstanceProtocolStr = "newinstance";
         private const string TabInNewInstanceProtocolPrefix = "newinstance/tab/";
-        private const string OpenFileProtocolPrefix = "notepads://open/file/";
 
         public static NotepadsOperationProtocol GetOperationProtocol(Uri uri, out string context)
         {
@@ -26,12 +24,6 @@
 
             try
             {
-                if (uri.OriginalString.StartsWith(OpenFileProtocolPrefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    context = uri.OriginalString.Substring(OpenFileProtocolPrefix.Length);
-                    return NotepadsOperationProtocol.OpenFile;
-                }
-
                 var uriStr = uri.ToString().Trim();
 
                 if (string.IsNullOrEmpty(uriStr) || !uriStr.StartsWith("notepads://", StringComparison.OrdinalIgnoreCase))

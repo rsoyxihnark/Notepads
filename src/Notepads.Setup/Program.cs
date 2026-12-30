@@ -8,6 +8,7 @@ namespace Notepads.Setup
     using System.Reflection;
     using System.Runtime.InteropServices;
     using System.Security.Cryptography.X509Certificates;
+    using System.Threading;
     using System.Threading.Tasks;
     using System.Windows.Forms;
     using Microsoft.Win32;
@@ -21,13 +22,23 @@ namespace Notepads.Setup
         private const string CertificateName = "Notepads";
         private const string ConsentStoreKey = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\broadFileSystemAccess";
         private const string AliasMarker = @"\WindowsApps\Notepads.exe";
-        private const string OpenFileProtocol = "notepads://open/file/";
+        private const string ClassesKey = @"Software\Classes";
+        private const string PackageIdValue = "PackageId";
+        private const string ContractIdValue = "ContractId";
+        private const string FileContract = "Windows.File";
+
+        private static readonly TimeSpan FileClassTimeout = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan FileClassPollingInterval = TimeSpan.FromMilliseconds(250);
 
         private static readonly string[] EditHandlerClasses = { "batfile", "cmdfile", "txtfile" };
+        private static readonly string[] FileActivationValues = { "ActivatableClassId", PackageIdValue, ContractIdValue, "DesiredInitialViewState" };
 
         private static string _installedFamilyName;
 
         private static string Version => Application.ProductVersion;
+
+        private static string AliasPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "Notepads.exe");
 
         [STAThread]
         private static int Main(string[] args)
@@ -101,7 +112,7 @@ namespace Notepads.Setup
                 }
 
                 AllowFileAccess(package.Id.FamilyName);
-                RegisterEditHandler();
+                RegisterEditHandler(package.Id.FullName);
                 RemoveCertificates(certificate.Thumbprint);
 
                 _installedFamilyName = package.Id.FamilyName;
@@ -253,17 +264,72 @@ namespace Notepads.Setup
             }
         }
 
-        private static void RegisterEditHandler()
+        private static void RegisterEditHandler(string packageFullName)
         {
-            var launcher = Path.Combine(Environment.SystemDirectory, "rundll32.exe");
-            var command = "\"" + launcher + "\" shell32.dll,ShellExec_RunDLL \"" + OpenFileProtocol + "%1\"";
+            UnregisterEditHandler();
 
-            foreach (var fileClass in EditHandlerClasses)
+            using (var openKey = WaitForFileClass(packageFullName))
+            using (var openCommandKey = openKey?.OpenSubKey("command"))
             {
-                using (var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{fileClass}\shell\edit\command"))
+                foreach (var fileClass in EditHandlerClasses)
                 {
-                    key.SetValue(string.Empty, command, RegistryValueKind.String);
+                    using (var editKey = Registry.CurrentUser.CreateSubKey($@"{ClassesKey}\{fileClass}\shell\edit"))
+                    using (var commandKey = editKey.CreateSubKey("command"))
+                    {
+                        if (openCommandKey == null)
+                        {
+                            commandKey.SetValue(string.Empty, "\"" + AliasPath + "\" \"%1\"", RegistryValueKind.String);
+                            continue;
+                        }
+
+                        CopyValues(openKey, editKey, FileActivationValues);
+                        CopyValues(openCommandKey, commandKey, openCommandKey.GetValueNames());
+                    }
                 }
+            }
+        }
+
+        private static RegistryKey WaitForFileClass(string packageFullName)
+        {
+            var stopwatch = Stopwatch.StartNew();
+
+            while (true)
+            {
+                var openKey = FindFileClass(packageFullName);
+                if (openKey != null || stopwatch.Elapsed > FileClassTimeout) return openKey;
+                Thread.Sleep(FileClassPollingInterval);
+            }
+        }
+
+        private static RegistryKey FindFileClass(string packageFullName)
+        {
+            using (var classes = Registry.CurrentUser.OpenSubKey(ClassesKey))
+            {
+                if (classes == null) return null;
+
+                foreach (var name in classes.GetSubKeyNames().Where(name => name.StartsWith("AppX", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var openKey = classes.OpenSubKey(name + @"\Shell\open");
+
+                    if (string.Equals(openKey?.GetValue(PackageIdValue) as string, packageFullName, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(openKey.GetValue(ContractIdValue) as string, FileContract, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return openKey;
+                    }
+
+                    openKey?.Dispose();
+                }
+            }
+
+            return null;
+        }
+
+        private static void CopyValues(RegistryKey source, RegistryKey target, IEnumerable<string> names)
+        {
+            foreach (var name in names)
+            {
+                var value = source.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                if (value != null) target.SetValue(name, value, source.GetValueKind(name));
             }
         }
 
@@ -271,29 +337,39 @@ namespace Notepads.Setup
         {
             foreach (var fileClass in EditHandlerClasses)
             {
-                var editKey = $@"Software\Classes\{fileClass}\shell\edit";
+                var editKey = $@"{ClassesKey}\{fileClass}\shell\edit";
 
-                using (var command = Registry.CurrentUser.OpenSubKey(editKey + @"\command"))
+                using (var edit = Registry.CurrentUser.OpenSubKey(editKey, true))
                 {
-                    var value = command?.GetValue(string.Empty) as string;
-                    if (value == null || !IsNotepadsCommand(value)) continue;
-                }
+                    if (edit == null || !IsNotepadsEditKey(edit)) continue;
 
-                Registry.CurrentUser.DeleteSubKeyTree(editKey + @"\command", false);
+                    edit.DeleteSubKeyTree("command", false);
 
-                using (var edit = Registry.CurrentUser.OpenSubKey(editKey))
-                {
-                    if (edit == null || edit.SubKeyCount > 0 || edit.ValueCount > 0) continue;
+                    foreach (var name in FileActivationValues)
+                    {
+                        edit.DeleteValue(name, false);
+                    }
+
+                    if (edit.SubKeyCount > 0 || edit.ValueCount > 0) continue;
                 }
 
                 Registry.CurrentUser.DeleteSubKey(editKey, false);
             }
         }
 
-        private static bool IsNotepadsCommand(string command)
+        private static bool IsNotepadsEditKey(RegistryKey edit)
         {
-            return command.IndexOf(AliasMarker, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   command.IndexOf(OpenFileProtocol, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (edit.GetValue(PackageIdValue) is string packageId &&
+                packageId.StartsWith(PackageName + "_", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            using (var command = edit.OpenSubKey("command"))
+            {
+                return command?.GetValue(string.Empty) is string value &&
+                       value.IndexOf(AliasMarker, StringComparison.OrdinalIgnoreCase) >= 0;
+            }
         }
 
         private static void LaunchNotepads()

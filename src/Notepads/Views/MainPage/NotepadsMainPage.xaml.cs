@@ -259,10 +259,6 @@
                 {
                     loadedCount++;
                 }
-                else if (operation == NotepadsOperationProtocol.OpenFile && await OpenFileFromProtocolAsync(context))
-                {
-                    loadedCount++;
-                }
                 _appLaunchUri = null;
             }
 
@@ -305,14 +301,9 @@
             deferral.Complete();
         }
 
-        public async Task ExecuteProtocolAsync(Uri uri)
+        public void ExecuteProtocol(Uri uri)
         {
             LoggingService.LogInfo($"[{nameof(NotepadsMainPage)}] Executing protocol: {uri}", consoleOnly: true);
-
-            if (NotepadsProtocolService.GetOperationProtocol(uri, out var context) == NotepadsOperationProtocol.OpenFile)
-            {
-                await OpenFileFromProtocolAsync(context);
-            }
         }
 
         private void CoreWindow_Activated(Windows.UI.Core.CoreWindow sender, Windows.UI.Core.WindowActivatedEventArgs args)

@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.6.1
 
-- Fixed right-click Edit failing with "Windows cannot access the specified device, path or file" on hidden files
-- Right-click Edit now asks first when the file is on another computer
+- Fixed right-click Edit failing with "Windows cannot access the specified device, path or file" on files inside a hidden folder
+- Fixed right-click Edit doing nothing on hidden files
+- Fixed right-click Edit leaving a Notepads process running in the background when Notepads was already open
 
 ## 2.6.0
 

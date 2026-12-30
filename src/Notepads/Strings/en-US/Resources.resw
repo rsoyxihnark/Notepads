@@ -614,18 +614,6 @@
   <data name="EncodingLossWarningDialog_Title" xml:space="preserve">
     <value>Some characters will be lost</value>
   </data>
-  <data name="NetworkFileOpenDialog_CloseButtonText" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="NetworkFileOpenDialog_Content" xml:space="preserve">
-    <value>File "{0}" is on another computer. Open it only if you chose it yourself.</value>
-  </data>
-  <data name="NetworkFileOpenDialog_PrimaryButtonText" xml:space="preserve">
-    <value>Open</value>
-  </data>
-  <data name="NetworkFileOpenDialog_Title" xml:space="preserve">
-    <value>Open a file from the network?</value>
-  </data>
   <data name="FileCreateDialog_CloseButtonText" xml:space="preserve">
     <value>Cancel</value>
   </data>

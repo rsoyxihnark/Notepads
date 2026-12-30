@@ -133,16 +133,6 @@
             return path;
         }
 
-        public static string GetFilePathFromProtocol(string protocolPath)
-        {
-            var path = protocolPath.Replace('/', Path.DirectorySeparatorChar);
-
-            if (!path.Contains("%")) return path;
-
-            var unescapedPath = Uri.UnescapeDataString(protocolPath).Replace('/', Path.DirectorySeparatorChar);
-            return !LocalLinkUtility.IsNetworkPath(path) && HiddenFileUtility.FileExists(path) ? path : unescapedPath;
-        }
-
         private static string ReplaceEnvironmentVariables(string args)
         {
             if (args.Contains("%homepath%", StringComparison.OrdinalIgnoreCase))
@@ -286,17 +276,9 @@
 
         public static async Task<long> GetDateModifiedAsync(StorageFile file)
         {
-            try
-            {
-                var properties = await GetFilePropertiesAsync(file);
-                var dateModified = properties.DateModified;
-                return dateModified.ToFileTime();
-            }
-            catch (UnauthorizedAccessException)
-            {
-                if (!HiddenFileUtility.TryGetDateModified(file.Path, out var dateModified)) throw;
-                return dateModified;
-            }
+            var properties = await GetFilePropertiesAsync(file);
+            var dateModified = properties.DateModified;
+            return dateModified.ToFileTime();
         }
 
         public static bool IsFileReadOnly(StorageFile file)
@@ -321,7 +303,7 @@
         {
             try
             {
-                return await HiddenFileUtility.GetFileFromPathAsync(filePath);
+                return await StorageFile.GetFileFromPathAsync(filePath);
             }
             catch
             {
@@ -337,7 +319,7 @@
 
         public static async Task<TextFile> ReadFileAsync(StorageFile file, Encoding encoding = null)
         {
-            var dateModifiedFileTime = await GetDateModifiedAsync(file);
+            var fileProperties = await file.GetBasicPropertiesAsync();
 
             Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 
@@ -378,7 +360,7 @@
             }
 
             encoding = FixUtf8Bom(encoding, bom);
-            return new TextFile(text, encoding, LineEndingUtility.GetLineEndingTypeFromText(text), dateModifiedFileTime);
+            return new TextFile(text, encoding, LineEndingUtility.GetLineEndingTypeFromText(text), fileProperties.DateModified.ToFileTime());
         }
 
         private static Encoding GetFallBackEncoding()
