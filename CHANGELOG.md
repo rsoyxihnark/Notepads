@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.5
+
+- Fixed the dark, jagged line around the edges of the Preview on and Preview off button, with or without the mouse over it
+
 ## 2.6.4
 
 - Fixed the arrow keys not moving the text cursor or clearing the selection after selecting text in the Markdown preview

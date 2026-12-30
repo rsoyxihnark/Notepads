@@ -4,7 +4,7 @@
 
     <Style x:Key="PillToggleButtonStyle" TargetType="ToggleButton">
         <Setter Property="Height" Value="24"/>
-        <Setter Property="Padding" Value="12,0,12,0"/>
+        <Setter Property="Padding" Value="13,0,13,0"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}"/>
         <Setter Property="IsTabStop" Value="False"/>
@@ -13,13 +13,15 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Pill"
-                            CornerRadius="12"
-                            BorderThickness="1"
-                            BorderBrush="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"
-                            Background="Transparent"
-                            Padding="{TemplateBinding Padding}">
+                    <Grid x:Name="PillRoot">
+                        <Rectangle x:Name="Pill"
+                                   RadiusX="12"
+                                   RadiusY="12"
+                                   StrokeThickness="1"
+                                   Stroke="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"
+                                   Fill="Transparent"/>
                         <ContentPresenter x:Name="PillContent"
+                                          Margin="{TemplateBinding Padding}"
                                           Content="{TemplateBinding Content}"
                                           FontSize="{TemplateBinding FontSize}"
                                           FontFamily="{TemplateBinding FontFamily}"
@@ -31,52 +33,52 @@
                                 <VisualState x:Name="Normal"/>
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlBackgroundListLowBrush}"/>
-                                        <Setter Target="Pill.BorderBrush" Value="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"/>
+                                        <Setter Target="Pill.Fill" Value="{ThemeResource SystemControlBackgroundListLowBrush}"/>
+                                        <Setter Target="Pill.Stroke" Value="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"/>
                                         <Setter Target="PillContent.Foreground" Value="{ThemeResource SystemControlForegroundBaseHighBrush}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Pressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlBackgroundListMediumBrush}"/>
-                                        <Setter Target="Pill.BorderBrush" Value="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"/>
+                                        <Setter Target="Pill.Fill" Value="{ThemeResource SystemControlBackgroundListMediumBrush}"/>
+                                        <Setter Target="Pill.Stroke" Value="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"/>
                                         <Setter Target="PillContent.Foreground" Value="{ThemeResource SystemControlForegroundBaseHighBrush}"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Opacity" Value="0.4"/>
+                                        <Setter Target="PillRoot.Opacity" Value="0.4"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlForegroundAccentBrush}"/>
-                                        <Setter Target="Pill.BorderThickness" Value="0"/>
+                                        <Setter Target="Pill.Fill" Value="{ThemeResource SystemControlForegroundAccentBrush}"/>
+                                        <Setter Target="Pill.StrokeThickness" Value="0"/>
                                         <Setter Target="PillContent.Foreground" Value="White"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="CheckedPointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlHighlightListAccentHighBrush}"/>
-                                        <Setter Target="Pill.BorderThickness" Value="0"/>
+                                        <Setter Target="Pill.Fill" Value="{ThemeResource SystemControlHighlightListAccentHighBrush}"/>
+                                        <Setter Target="Pill.StrokeThickness" Value="0"/>
                                         <Setter Target="PillContent.Foreground" Value="White"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="CheckedPressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Background" Value="{ThemeResource SystemControlHighlightListAccentMediumBrush}"/>
-                                        <Setter Target="Pill.BorderThickness" Value="0"/>
+                                        <Setter Target="Pill.Fill" Value="{ThemeResource SystemControlHighlightListAccentMediumBrush}"/>
+                                        <Setter Target="Pill.StrokeThickness" Value="0"/>
                                         <Setter Target="PillContent.Foreground" Value="White"/>
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="CheckedDisabled">
                                     <VisualState.Setters>
-                                        <Setter Target="Pill.Opacity" Value="0.4"/>
+                                        <Setter Target="PillRoot.Opacity" Value="0.4"/>
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                    </Border>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
