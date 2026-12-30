@@ -29,7 +29,7 @@
   <ItemGroup>
     <EmbeddedResource Include="$(PackageBundle)" LogicalName="Notepads.msixbundle" Condition="'$(PackageBundle)' != ''" />
     <EmbeddedResource Include="$(PackageCertificate)" LogicalName="Notepads.cer" Condition="'$(PackageCertificate)' != ''" />
-    <EmbeddedResource Include="$(PackageDependencies)x86\*.appx;$(PackageDependencies)x64\*.appx;$(PackageDependencies)arm64\*.appx" LogicalName="Dependencies\$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(FullPath)'))))\%(Filename)%(Extension)" Condition="'$(PackageDependencies)' != ''" />
+    <EmbeddedResource Include="$(PackageDependencies)x64\*.appx" LogicalName="Dependencies\$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(FullPath)'))))\%(Filename)%(Extension)" Condition="'$(PackageDependencies)' != ''" />
   </ItemGroup>
 
   <Target Name="ReadPackageVersion" BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo">

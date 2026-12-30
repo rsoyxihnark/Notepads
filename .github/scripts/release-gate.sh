@@ -54,6 +54,7 @@ allowed_without_changelog() {
 }
 
 release="false"
+build="false"
 version=""
 
 for c in "${commits[@]}"; do
@@ -63,6 +64,7 @@ for c in "${commits[@]}"; do
   touches_changelog="false"
   for f in "${files[@]}"; do
     [ "$f" = "$changelog" ] && touches_changelog="true"
+    allowed_without_changelog "$f" || [ "$f" = "$changelog" ] || build="true"
   done
 
   if [[ "$subject" =~ ^\[no\ release\]\ .+ ]]; then
@@ -145,4 +147,5 @@ if [ "$failed" -ne 0 ]; then
 fi
 
 echo "release=$release" >> "${GITHUB_OUTPUT:-/dev/stdout}"
+echo "build=$build" >> "${GITHUB_OUTPUT:-/dev/stdout}"
 echo "version=$version" >> "${GITHUB_OUTPUT:-/dev/stdout}"

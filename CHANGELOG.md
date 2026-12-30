@@ -5,6 +5,7 @@
 - Fixed the arrow keys doing nothing in the Markdown preview after selecting text by dragging the mouse
 - Fixed Ctrl+C not copying text selected by dragging the mouse in the Markdown preview
 - Removed Print and Print All from the main menu, while Ctrl+P and Ctrl+Shift+P still print
+- Notepads Setup now works only on x64 PCs, x86 and ARM64 are no longer included
 
 ## 2.6.9
 

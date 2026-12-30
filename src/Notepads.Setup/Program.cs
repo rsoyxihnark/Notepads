@@ -6,7 +6,6 @@ namespace Notepads.Setup
     using System.IO;
     using System.Linq;
     using System.Reflection;
-    using System.Runtime.InteropServices;
     using System.Security.Cryptography.X509Certificates;
     using System.Threading;
     using System.Threading.Tasks;
@@ -176,7 +175,7 @@ namespace Notepads.Setup
 
         private static List<System.Uri> ExtractDependencies(string folder)
         {
-            var prefix = @"Dependencies\" + NativeArchitecture() + @"\";
+            const string prefix = @"Dependencies\x64\";
             var uris = new List<System.Uri>();
 
             foreach (var name in Assembly.GetExecutingAssembly().GetManifestResourceNames())
@@ -365,32 +364,5 @@ namespace Notepads.Setup
                        value.IndexOf(AliasMarker, StringComparison.OrdinalIgnoreCase) >= 0;
             }
         }
-
-        private static string NativeArchitecture()
-        {
-            try
-            {
-                if (IsWow64Process2(Process.GetCurrentProcess().Handle, out _, out var nativeMachine))
-                {
-                    switch (nativeMachine)
-                    {
-                        case 0xAA64:
-                            return "arm64";
-                        case 0x8664:
-                            return "x64";
-                        case 0x014C:
-                            return "x86";
-                    }
-                }
-            }
-            catch (EntryPointNotFoundException)
-            {
-            }
-
-            return Environment.Is64BitOperatingSystem ? "x64" : "x86";
-        }
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool IsWow64Process2(IntPtr process, out ushort processMachine, out ushort nativeMachine);
     }
 }

@@ -200,6 +200,19 @@ Start-Sleep 2
 $right = 0x27; $shift = 0x10; $alt = 0x12
 $line = 'The first paragraph has enough words in it to drag across.'
 
+$file = Join-Path $env:PUBLIC 'compare.txt'
+Set-Content -Path $file -Value "First line of the text file`nSecond line of the text file`nThird line of the text file`n" -NoNewline
+Write-Output "Opened compare.txt in process $([Desktop]::OpenFile("$family!App", $file))"
+Start-Sleep 4
+[Desktop]::Click(340, 340, 1)
+[Desktop]::Key(0x41, 0, 3)
+[Desktop]::Key(0x44, $alt, 1)
+Start-Sleep 2
+[Desktop]::Drag(130, 196, 270, 196); Save-Picture 'compare-dragged'
+$copied = Copy-Selection
+Confirm-That 'Ctrl+C copies text dragged over in Preview text changes' ($copied.Length -gt 5 -and 'First line of the text file'.Contains($copied)) "copied '$copied'"
+
+[Desktop]::Click(140, 57, 1)
 [Desktop]::Click(140, 280, 1)
 $plain = Get-Color 200 158
 [Desktop]::Drag(100, 167, 300, 167); Save-Picture 'preview-dragged'
@@ -215,18 +228,6 @@ Confirm-That 'An arrow key clears it' ($cleared -eq $plain) "colors $plain and $
 [Desktop]::Key($right, $shift, 3); Save-Picture 'preview-shift-right'
 $next = Copy-Selection
 Confirm-That 'The text cursor goes on from its end' ($line.Contains($copied + $next) -and $next.Length -eq 3) "copied '$next'"
-
-$file = Join-Path $env:PUBLIC 'compare.txt'
-Set-Content -Path $file -Value "First line of the text file`nSecond line of the text file`nThird line of the text file`n" -NoNewline
-Write-Output "Opened compare.txt in process $([Desktop]::OpenFile("$family!App", $file))"
-Start-Sleep 4
-[Desktop]::Click(340, 340, 1)
-[Desktop]::Key(0x41, 0, 3)
-[Desktop]::Key(0x44, $alt, 1)
-Start-Sleep 2
-[Desktop]::Drag(130, 196, 270, 196); Save-Picture 'compare-dragged'
-$copied = Copy-Selection
-Confirm-That 'Ctrl+C copies text dragged over in Preview text changes' ($copied.Length -gt 5 -and 'First line of the text file'.Contains($copied)) "copied '$copied'"
 
 if ($script:failures.Count -gt 0) {
     foreach ($name in $script:pictures.Keys) { Write-Output "PICTURE $name $($script:pictures[$name])" }
