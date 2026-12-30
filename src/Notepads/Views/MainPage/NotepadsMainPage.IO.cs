@@ -51,7 +51,7 @@
             }
         }
 
-        public async Task<bool> OpenFileAsync(StorageFile file, bool rebuildOpenRecentItems = true)
+        public async Task<bool> OpenFileAsync(StorageFile file)
         {
             try
             {
@@ -68,11 +68,6 @@
                 var editor = await NotepadsCore.CreateTextEditorAsync(Guid.NewGuid(), file);
                 NotepadsCore.OpenTextEditor(editor);
                 NotepadsCore.FocusOnSelectedTextEditor();
-                var success = MRUService.TryAdd(file);
-                if (success && rebuildOpenRecentItems)
-                {
-                    await BuildOpenRecentButtonSubItemsAsync();
-                }
 
                 TrackFileExtensionIfNotSupported(file);
 
@@ -344,15 +339,11 @@
             {
                 if (storageItem is StorageFile file)
                 {
-                    if (await OpenFileAsync(file, rebuildOpenRecentItems: false))
+                    if (await OpenFileAsync(file))
                     {
                         successCount++;
                     }
                 }
-            }
-            if (successCount > 0)
-            {
-                await BuildOpenRecentButtonSubItemsAsync();
             }
             return successCount;
         }
@@ -365,17 +356,12 @@
             return file;
         }
 
-        private async Task SaveInternalAsync(ITextEditor textEditor, StorageFile file, bool rebuildOpenRecentItems)
+        private async Task SaveInternalAsync(ITextEditor textEditor, StorageFile file)
         {
             await NotepadsCore.SaveContentToFileAndUpdateEditorStateAsync(textEditor, file);
-            var success = MRUService.TryAdd(file);
-            if (success && rebuildOpenRecentItems)
-            {
-                await BuildOpenRecentButtonSubItemsAsync();
-            }
         }
 
-        private async Task<bool> SaveAsync(ITextEditor textEditor, bool saveAs, bool ignoreUnmodifiedDocument = false, bool rebuildOpenRecentItems = true)
+        private async Task<bool> SaveAsync(ITextEditor textEditor, bool saveAs, bool ignoreUnmodifiedDocument = false)
         {
             if (textEditor == null) return false;
 
@@ -403,7 +389,7 @@
                 bool promptSaveAs = false;
                 try
                 {
-                    await SaveInternalAsync(textEditor, file, rebuildOpenRecentItems);
+                    await SaveInternalAsync(textEditor, file);
                 }
                 catch (UnauthorizedAccessException)
                 {
@@ -419,7 +405,7 @@
                     file = await OpenFileUsingFileSavePickerAsync(textEditor);
                     if (file == null) return false;
 
-                    await SaveInternalAsync(textEditor, file, rebuildOpenRecentItems);
+                    await SaveInternalAsync(textEditor, file);
                     return true;
                 }
 
@@ -475,12 +461,7 @@
 
             foreach (var textEditor in textEditors)
             {
-                if (await SaveAsync(textEditor, saveAs: false, ignoreUnmodifiedDocument: true, rebuildOpenRecentItems: false)) success = true;
-            }
-
-            if (success)
-            {
-                await BuildOpenRecentButtonSubItemsAsync();
+                if (await SaveAsync(textEditor, saveAs: false, ignoreUnmodifiedDocument: true)) success = true;
             }
 
             return success;

@@ -335,9 +335,6 @@
   <data name="MainMenu_Button_New_Window.Text" xml:space="preserve">
     <value>New Window</value>
   </data>
-  <data name="MainMenu_Button_Open_Recent.Text" xml:space="preserve">
-    <value>Open Recent</value>
-  </data>
   <data name="GoTo_GoToBar.PlaceholderText" xml:space="preserve">
     <value>Go To Line</value>
   </data>
@@ -397,9 +394,6 @@
   </data>
   <data name="FindAndReplace_SearchOptionToggleButton_UseRegex.Text" xml:space="preserve">
     <value>Use Regular Expression</value>
-  </data>
-  <data name="MainMenu_Button_Open_Recent_ClearRecentlyOpenedSubItem_Text" xml:space="preserve">
-    <value>Clear Recently Opened</value>
   </data>
   <data name="TextEditor_EncodingIndicator_FlyoutItem_MoreEncodings" xml:space="preserve">
     <value>More Encodings</value>

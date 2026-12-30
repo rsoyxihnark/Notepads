@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.9
+
+- Removed Open Recent from the main menu, so Notepads no longer keeps a list of the files you opened or saved
+
 ## 2.6.8
 
 - Notepads Setup now closes by itself when the installation finishes, without a message to click away

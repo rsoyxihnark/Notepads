@@ -159,7 +159,7 @@
                 new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.Escape, (args) => { if (RootSplitView.IsPaneOpen) RootSplitView.IsPaneOpen = false; }),
                 new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.F1, (args) => { if (App.IsPrimaryInstance && !App.IsGameBarWidget) RootSplitView.IsPaneOpen = !RootSplitView.IsPaneOpen; }),
                 new KeyboardCommand<KeyRoutedEventArgs>(VirtualKey.F2, async (args) => await RenameFileAsync(NotepadsCore.GetSelectedTextEditor())),
-                new KeyboardCommand<KeyRoutedEventArgs>(true, true, true, VirtualKey.L, async (args) => { await OpenFileAsync(LoggingService.GetLogFile(), rebuildOpenRecentItems: false); })
+                new KeyboardCommand<KeyRoutedEventArgs>(true, true, true, VirtualKey.L, async (args) => { await OpenFileAsync(LoggingService.GetLogFile()); })
             });
         }
 
@@ -277,8 +277,6 @@
                 SessionManager.StartSessionBackup();
             }
 
-            await BuildOpenRecentButtonSubItemsAsync();
-
             if (!App.IsGameBarWidget)
             {
                 Application.Current.EnteredBackground -= App_EnteredBackground;
@@ -327,7 +325,6 @@
                 {
                     SessionManager.StartSessionBackup();
                 }
-                _ = RefreshOpenRecentButtonSubItemsAsync();
             }
         }
 
@@ -380,7 +377,7 @@
 
                     foreach (var textEditor in NotepadsCore.GetAllTextEditors())
                     {
-                        if (await SaveAsync(textEditor, saveAs: false, ignoreUnmodifiedDocument: true, rebuildOpenRecentItems: false))
+                        if (await SaveAsync(textEditor, saveAs: false, ignoreUnmodifiedDocument: true))
                         {
                             NotepadsCore.DeleteTextEditor(textEditor);
                             count--;
@@ -390,7 +387,6 @@
                     if (count > 0)
                     {
                         e.Handled = true;
-                        await BuildOpenRecentButtonSubItemsAsync();
                     }
                     else
                     {

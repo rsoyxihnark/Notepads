@@ -257,7 +257,6 @@
     <Compile Include="Views\MainPage\NotepadsMainPage.StatusBar.cs" />
     <Compile Include="Views\MainPage\NotepadsMainPage.ToolBar.cs" />
     <Compile Include="Views\MainPage\NotepadsMainPage.ViewModes.cs" />
-    <Compile Include="Services\MRUService.cs" />
     <Compile Include="Utilities\BrushUtility.cs" />
     <Compile Include="Services\LoggingService.cs" />
     <Compile Include="Services\NotepadsProtocolService.cs" />

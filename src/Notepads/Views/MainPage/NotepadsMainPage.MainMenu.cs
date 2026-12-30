@@ -1,21 +1,14 @@
 ﻿namespace Notepads.Views.MainPage
 {
-    using System.Collections.Generic;
-    using System.Linq;
-    using System.Threading.Tasks;
-    using Windows.Storage;
     using Windows.Graphics.Printing;
     using Windows.UI.ViewManagement;
     using Windows.UI.Xaml;
-    using Windows.UI.Xaml.Controls;
     using Windows.UI.Xaml.Controls.Primitives;
     using Windows.UI.Xaml.Media;
     using Notepads.Services;
 
     public sealed partial class NotepadsMainPage
     {
-        private string _openRecentSignature;
-
         private void InitializeMainMenu()
         {
             MainMenuButton.Click += (sender, args) => FlyoutBase.ShowAttachedFlyout((FrameworkElement)sender);
@@ -109,76 +102,6 @@
                     ? "App_ExitCompactOverlayMode_Text"
                     : "App_EnterCompactOverlayMode_Text");
             MenuSaveAllButton.IsEnabled = NotepadsCore.HaveUnsavedTextEditor();
-        }
-
-        private async Task RefreshOpenRecentButtonSubItemsAsync()
-        {
-            if (string.Equals(_openRecentSignature, MRUService.GetEntriesSignature())) return;
-            await BuildOpenRecentButtonSubItemsAsync();
-        }
-
-        private async Task BuildOpenRecentButtonSubItemsAsync()
-        {
-            _openRecentSignature = MRUService.GetEntriesSignature();
-
-            var openRecentSubItem = new MenuFlyoutSubItem
-            {
-                Text = _resourceLoader.GetString("MainMenu_Button_Open_Recent/Text"),
-                Icon = new FontIcon { Glyph = "\xE81C" },
-                Name = "MenuOpenRecentlyUsedFileButton",
-            };
-
-            var MRUFileList = new HashSet<string>();
-
-            foreach (var item in await MRUService.GetMostRecentlyUsedListAsync(top: 10))
-            {
-                if (item is StorageFile file)
-                {
-                    if (MRUFileList.Contains(file.Path))
-                    {
-                        continue;
-                    }
-                    var newItem = new MenuFlyoutItem()
-                    {
-                        Text = file.Path
-                    };
-                    ToolTipService.SetToolTip(newItem, file.Path);
-                    newItem.Click += async (sender, args) => { await OpenFileAsync(file); };
-                    openRecentSubItem.Items?.Add(newItem);
-                    MRUFileList.Add(file.Path);
-                }
-            }
-
-            var oldOpenRecentSubItem = MainMenuButtonFlyout.Items?.FirstOrDefault(i => i.Name == openRecentSubItem.Name);
-            if (oldOpenRecentSubItem != null)
-            {
-                MainMenuButtonFlyout.Items.Remove(oldOpenRecentSubItem);
-            }
-
-            openRecentSubItem.IsEnabled = false;
-            if (openRecentSubItem.Items?.Count > 0)
-            {
-                openRecentSubItem.Items?.Add(new MenuFlyoutSeparator());
-
-                var clearRecentlyOpenedSubItem = new MenuFlyoutItem()
-                {
-                    Text = _resourceLoader.GetString("MainMenu_Button_Open_Recent_ClearRecentlyOpenedSubItem_Text")
-                };
-
-                clearRecentlyOpenedSubItem.Click += async (sender, args) =>
-                {
-                    MRUService.ClearAll();
-                    await BuildOpenRecentButtonSubItemsAsync();
-                };
-                openRecentSubItem.Items?.Add(clearRecentlyOpenedSubItem);
-                openRecentSubItem.IsEnabled = true;
-            }
-
-            if (MainMenuButtonFlyout.Items != null)
-            {
-                var indexToInsert = MainMenuButtonFlyout.Items.IndexOf(MenuOpenFileButton) + 1;
-                MainMenuButtonFlyout.Items.Insert(indexToInsert, openRecentSubItem);
-            }
         }
     }
 }
