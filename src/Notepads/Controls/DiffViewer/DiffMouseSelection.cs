@@ -154,7 +154,12 @@
 
             var wasDragging = _isDragging;
             StopSelecting();
-            if (wasDragging) _rowsListView.ReleasePointerCapture(e.Pointer);
+
+            if (wasDragging)
+            {
+                _rowsListView.ReleasePointerCapture(e.Pointer);
+                e.Handled = true;
+            }
         }
 
         private void RowsListView_OnPointerCaptureLost(object sender, PointerRoutedEventArgs e)

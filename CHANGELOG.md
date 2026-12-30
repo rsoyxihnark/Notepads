@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.11
+
+- Fixed Ctrl+C sometimes doing nothing in Compare Files and Preview text changes after selecting text by dragging the mouse
+
 ## 2.6.10
 
 - Fixed the arrow keys doing nothing in the Markdown preview after selecting text by dragging the mouse
