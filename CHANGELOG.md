@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The X that closes a tab is bigger, and clicking anywhere at the right end of the tab now closes it
+- Fixed the X that closes a tab turning black under the mouse in the dark theme, it now shows white on your accent color
+
 ## 2.6.11
 
 - Fixed Ctrl+C sometimes doing nothing in Compare Files and Preview text changes after selecting text by dragging the mouse

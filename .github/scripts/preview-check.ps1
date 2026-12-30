@@ -25,7 +25,7 @@ public static class Desktop
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool repaint);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Bounds bounds);
-    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
     [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
@@ -148,14 +148,25 @@ function Get-Picture([int]$left, [int]$top, [int]$width, [int]$height) {
     $picture
 }
 
-function Save-Picture([string]$name) {
+function Save-Picture([string]$name, [int]$height = 330) {
     $stream = New-Object System.IO.MemoryStream
-    (Get-Picture 40 40 700 330).Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+    (Get-Picture 40 40 700 $height).Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
     $script:pictures[$name] = [Convert]::ToBase64String($stream.ToArray())
 }
 
 function Get-Color([int]$x, [int]$y) {
     (Get-Picture $x $y 1 1).GetPixel(0, 0).ToArgb()
+}
+
+function Test-IsAccent([System.Drawing.Color]$color) {
+    $color.R -gt 170 -and $color.G -lt 60 -and $color.B -gt 150
+}
+
+function Get-SelectedTab {
+    $row = Get-Picture 40 41 700 1
+    $accent = @(0..699 | Where-Object { Test-IsAccent $row.GetPixel($_, 0) })
+    if ($accent.Count -eq 0) { throw 'No selected tab was found.' }
+    [pscustomobject]@{ Left = 40 + $accent[0]; Right = 41 + $accent[-1] }
 }
 
 function Copy-Selection {
@@ -170,6 +181,7 @@ function Confirm-That([string]$what, [bool]$isTrue, [string]$details) {
     if (-not $isTrue) { $script:failures += $what }
 }
 
+Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' AppsUseLightTheme 0 -Type DWord
 Write-Output "Session $((Get-Process -Id $PID).SessionId), Windows $([Environment]::OSVersion.Version)"
 $process = Start-Process $Setup -PassThru
 if (-not $process.WaitForExit(300000)) { [Desktop]::List(); throw 'Notepads Setup did not finish.' }
@@ -227,6 +239,30 @@ Start-Sleep 2
 [Desktop]::Drag(130, 196, 270, 196); Save-Picture 'compare-dragged'
 $copied = Copy-Selection
 Confirm-That 'Ctrl+C copies text dragged over in Preview text changes' ($copied.Length -gt 5 -and 'First line of the text file'.Contains($copied)) "copied '$copied'"
+
+$file = Join-Path $env:PUBLIC 'close.txt'
+Set-Content -Path $file -Value 'This tab gets closed.' -NoNewline
+Write-Output "Opened close.txt in process $([Desktop]::OpenFile("$family!App", $file))"
+Start-Sleep 4
+$tab = Get-SelectedTab
+[Desktop]::SetCursorPos(500, 500) | Out-Null
+Start-Sleep 1
+Save-Picture 'tab' 34
+[Desktop]::SetCursorPos($tab.Right - 18, 57) | Out-Null
+Start-Sleep 1
+Save-Picture 'tab-hover' 34
+$button = Get-Picture ($tab.Right - 36) 44 36 28
+$pixels = foreach ($x in 0..35) { foreach ($y in 0..27) { $button.GetPixel($x, $y) } }
+$plate = @($pixels | Where-Object { Test-IsAccent $_ }).Count
+$cross = @($pixels | Where-Object { $_.R -gt 225 -and $_.G -gt 170 -and $_.B -gt 220 }).Count
+Confirm-That 'The X of a tab stands out under the mouse' ($plate -gt 350 -and $cross -gt 12) "$plate accent and $cross white pixels"
+
+[Desktop]::Click($tab.Right - 4, 68, 1)
+Start-Sleep 1
+$next = Get-SelectedTab
+Confirm-That 'Clicking the corner next to the X closes the tab' ($next.Left -ne $tab.Left) "selected tab at $($tab.Left), then at $($next.Left)"
+
+foreach ($name in 'tab', 'tab-hover') { Write-Output "PICTURE $name $($script:pictures[$name])" }
 
 if ($script:failures.Count -gt 0) {
     foreach ($name in $script:pictures.Keys) { Write-Output "PICTURE $name $($script:pictures[$name])" }
