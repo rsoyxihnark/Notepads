@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.8
+
+- Notepads Setup now closes by itself when the installation finishes, without a message to click away
+
 ## 2.6.7
 
 - Notepads Setup no longer opens Notepads by itself when the installation finishes

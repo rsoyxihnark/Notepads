@@ -57,10 +57,7 @@ namespace Notepads.Setup
                 return Run("Removing Notepads...", UninstallAsync, "Notepads is removed.");
             }
 
-            return Run(
-                $"Installing Notepads {Version}...",
-                InstallAsync,
-                $"Notepads {Version} is installed. Right-click Edit on .txt, .bat and .cmd files now opens Notepads.");
+            return Run($"Installing Notepads {Version}...", InstallAsync, null);
         }
 
         private static int Run(string message, Func<Task> work, string done)
@@ -76,7 +73,7 @@ namespace Notepads.Setup
                 }
             }
 
-            MessageBox.Show(done, Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (done != null) MessageBox.Show(done, Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
 
