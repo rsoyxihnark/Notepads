@@ -119,7 +119,7 @@
 
             try
             {
-                file = await StorageFile.GetFileFromPathAsync(path);
+                file = await HiddenFileUtility.GetFileFromPathAsync(path);
             }
             catch (FileNotFoundException)
             {
@@ -131,6 +131,32 @@
             }
 
             return file != null && await OpenFileAsync(file);
+        }
+
+        private async Task<bool> OpenFileFromProtocolAsync(string protocolPath)
+        {
+            var path = FileSystemUtility.GetFilePathFromProtocol(protocolPath);
+
+            try
+            {
+                if (LocalLinkUtility.IsNetworkPath(path) &&
+                    await DialogManager.OpenDialogAsync(new NetworkFileOpenDialog(path), awaitPreviousDialog: true) != ContentDialogResult.Primary)
+                {
+                    return false;
+                }
+
+                return await OpenFileAsync(await HiddenFileUtility.GetFileFromPathAsync(path));
+            }
+            catch (Exception ex)
+            {
+                var fileOpenErrorDialog = new FileOpenErrorDialog(path, ex.Message);
+                await DialogManager.OpenDialogAsync(fileOpenErrorDialog, awaitPreviousDialog: false);
+                if (!fileOpenErrorDialog.IsAborted)
+                {
+                    NotepadsCore.FocusOnSelectedTextEditor();
+                }
+                return false;
+            }
         }
 
         private async Task<StorageFile> CreateFileAsync(string path)

@@ -151,6 +151,7 @@
     <Compile Include="Controls\Dialog\CompareFilesDialog.cs" />
     <Compile Include="Controls\Dialog\EncodingLossWarningDialog.cs" />
     <Compile Include="Controls\Dialog\FileCreateDialog.cs" />
+    <Compile Include="Controls\Dialog\NetworkFileOpenDialog.cs" />
     <Compile Include="Controls\Dialog\SessionCorruptionErrorDialog.cs" />
     <Compile Include="Controls\Dialog\FileRenameDialog.cs" />
     <Compile Include="Controls\Dialog\FileOpenErrorDialog.cs" />
@@ -184,6 +185,7 @@
     <Compile Include="Extensions\ScrollViewerExtensions.cs" />
     <Compile Include="Services\AnalyticsService.cs" />
     <Compile Include="Utilities\FutureAccessListUtility.cs" />
+    <Compile Include="Utilities\HiddenFileUtility.cs" />
     <Compile Include="Views\Settings\AboutPage.xaml.cs">
       <DependentUpon>AboutPage.xaml</DependentUpon>
     </Compile>

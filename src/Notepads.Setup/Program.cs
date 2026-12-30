@@ -21,15 +21,13 @@ namespace Notepads.Setup
         private const string CertificateName = "Notepads";
         private const string ConsentStoreKey = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\broadFileSystemAccess";
         private const string AliasMarker = @"\WindowsApps\Notepads.exe";
+        private const string OpenFileProtocol = "notepads://open/file/";
 
         private static readonly string[] EditHandlerClasses = { "batfile", "cmdfile", "txtfile" };
 
         private static string _installedFamilyName;
 
         private static string Version => Application.ProductVersion;
-
-        private static string AliasPath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "Notepads.exe");
 
         [STAThread]
         private static int Main(string[] args)
@@ -257,7 +255,8 @@ namespace Notepads.Setup
 
         private static void RegisterEditHandler()
         {
-            var command = "\"" + AliasPath + "\" \"%1\"";
+            var launcher = Path.Combine(Environment.SystemDirectory, "rundll32.exe");
+            var command = "\"" + launcher + "\" shell32.dll,ShellExec_RunDLL \"" + OpenFileProtocol + "%1\"";
 
             foreach (var fileClass in EditHandlerClasses)
             {
@@ -277,7 +276,7 @@ namespace Notepads.Setup
                 using (var command = Registry.CurrentUser.OpenSubKey(editKey + @"\command"))
                 {
                     var value = command?.GetValue(string.Empty) as string;
-                    if (value == null || value.IndexOf(AliasMarker, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (value == null || !IsNotepadsCommand(value)) continue;
                 }
 
                 Registry.CurrentUser.DeleteSubKeyTree(editKey + @"\command", false);
@@ -289,6 +288,12 @@ namespace Notepads.Setup
 
                 Registry.CurrentUser.DeleteSubKey(editKey, false);
             }
+        }
+
+        private static bool IsNotepadsCommand(string command)
+        {
+            return command.IndexOf(AliasMarker, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   command.IndexOf(OpenFileProtocol, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static void LaunchNotepads()

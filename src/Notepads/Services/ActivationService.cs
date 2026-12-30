@@ -12,7 +12,7 @@
             switch (e)
             {
                 case ProtocolActivatedEventArgs protocolActivatedEventArgs:
-                    ProtocolActivated(rootFrame, protocolActivatedEventArgs);
+                    await ProtocolActivatedAsync(rootFrame, protocolActivatedEventArgs);
                     break;
                 case FileActivatedEventArgs fileActivatedEventArgs:
                     await FileActivatedAsync(rootFrame, fileActivatedEventArgs);
@@ -31,7 +31,7 @@
             }
         }
 
-        private static void ProtocolActivated(Frame rootFrame, ProtocolActivatedEventArgs protocolActivatedEventArgs)
+        private static async Task ProtocolActivatedAsync(Frame rootFrame, ProtocolActivatedEventArgs protocolActivatedEventArgs)
         {
             LoggingService.LogInfo($"[{nameof(ActivationService)}] [ProtocolActivated] Protocol: {protocolActivatedEventArgs.Uri}");
 
@@ -41,7 +41,7 @@
                     rootFrame.Navigate(typeof(NotepadsMainPage), protocolActivatedEventArgs);
                     break;
                 case NotepadsMainPage mainPage:
-                    mainPage.ExecuteProtocol(protocolActivatedEventArgs.Uri);
+                    await mainPage.ExecuteProtocolAsync(protocolActivatedEventArgs.Uri);
                     break;
             }
         }

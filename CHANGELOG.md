@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed right-click Edit failing with "Windows cannot access the specified device, path or file" on hidden files
+- Right-click Edit now asks first when the file is on another computer
+
 ## 2.6.0
 
 - Added Ctrl+Shift+T, which reopens the last closed tab in its old place, together with any unsaved text it had

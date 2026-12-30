@@ -53,9 +53,14 @@
             }
         }
 
+        public static bool IsNetworkPath(string path)
+        {
+            return path.StartsWith(NetworkPathPrefix, StringComparison.Ordinal);
+        }
+
         public static bool IsOnUnrelatedNetworkShare(string path, string documentPath)
         {
-            return path.StartsWith(NetworkPathPrefix, StringComparison.Ordinal) &&
+            return IsNetworkPath(path) &&
                    !string.Equals(Path.GetPathRoot(path), Path.GetPathRoot(documentPath ?? string.Empty), StringComparison.OrdinalIgnoreCase);
         }
     }
