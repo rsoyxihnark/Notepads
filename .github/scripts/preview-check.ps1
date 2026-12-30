@@ -50,6 +50,18 @@ public static class Desktop
 
     public static void Drag(int fromX, int fromY, int toX, int toY)
     {
+        Hold(fromX, fromY, toX, toY);
+        Release();
+    }
+
+    public static void Release()
+    {
+        mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(400);
+    }
+
+    public static void Hold(int fromX, int fromY, int toX, int toY)
+    {
         SetCursorPos(fromX, fromY);
         Thread.Sleep(100);
         mouse_event(2, 0, 0, 0, UIntPtr.Zero);
@@ -59,8 +71,7 @@ public static class Desktop
             mouse_event(0x8001, (fromX + (toX - fromX) * i / 12) * 65536 / Width + 1, (fromY + (toY - fromY) * i / 12) * 65536 / Height + 1, 0, UIntPtr.Zero);
             Thread.Sleep(25);
         }
-        mouse_event(4, 0, 0, 0, UIntPtr.Zero);
-        Thread.Sleep(400);
+        Thread.Sleep(200);
     }
 
     public static void Click(int x, int y, int count)
@@ -177,26 +188,25 @@ Start-Sleep 6
 Start-Sleep 2
 Save-Picture 'open'
 
-$left = 0x25; $up = 0x26; $right = 0x27; $down = 0x28; $shift = 0x10; $control = 0x11
+$right = 0x27; $control = 0x11
 $x = 40; $y = 40
 
-[Desktop]::Click($x + 100, $y + 137, 1); Save-Picture 'click'
-[Desktop]::Key($right, 0, 3); Save-Picture 'click-right3'
-[Desktop]::Drag($x + 60, $y + 137, $x + 260, $y + 137); Save-Picture 'drag'
-[Desktop]::Key($down, 0, 1); Save-Picture 'drag-down'
-[Desktop]::Key($down, 0, 1); Save-Picture 'drag-down2'
-[Desktop]::Drag($x + 60, $y + 137, $x + 260, $y + 137); Save-Picture 'drag-again'
-[Desktop]::Key($right, 0, 1); Save-Picture 'drag-right'
-[Desktop]::Key($right, 0, 3); Save-Picture 'drag-right4'
-[Desktop]::Click($x + 100, $y + 137, 2); Save-Picture 'double'
-[Desktop]::Key($left, 0, 1); Save-Picture 'double-left'
-[Desktop]::Key($right, $shift, 6); Save-Picture 'shift-right6'
-[Desktop]::Key($down, 0, 1); Save-Picture 'shift-right6-down'
-[Desktop]::Key(0x41, $control, 1); Save-Picture 'all'
-[Desktop]::Key($up, 0, 1); Save-Picture 'all-up'
+[Desktop]::Hold($x + 60, $y + 137, $x + 260, $y + 137); Save-Picture 'preview-held'
+[Desktop]::Release(); Save-Picture 'preview-released'
+Set-Clipboard 'nothing'
+[Desktop]::Key(0x43, $control, 1); Write-Output "STEP preview-copied '$(Get-Clipboard -Raw)'"
+[Desktop]::Key($right, 0, 1); Save-Picture 'preview-right'
 
-Start-Sleep 11
-Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages\$family\LocalState\Logs") -File | ForEach-Object {
-    Write-Output "LOG $($_.Name)"
-    Get-Content $_.FullName -Tail 60
-}
+$file = Join-Path $env:PUBLIC 'compare.txt'
+Set-Content -Path $file -Value "First line of the text file`nSecond line of the text file`nThird line of the text file`n" -NoNewline
+Write-Output "Opened compare.txt in process $([Desktop]::OpenFile("$family!App", $file))"
+Start-Sleep 4
+[Desktop]::Click($x + 300, $y + 300, 1)
+[Desktop]::Key(0x41, 0, 3); Save-Picture 'compare-typed'
+[Desktop]::Key(0x44, 0x12, 1)
+Start-Sleep 2
+Save-Picture 'compare-open'
+[Desktop]::Hold($x + 90, $y + 137, $x + 230, $y + 137); Save-Picture 'compare-held'
+[Desktop]::Release(); Save-Picture 'compare-released'
+Set-Clipboard 'nothing'
+[Desktop]::Key(0x43, $control, 1); Write-Output "STEP compare-copied '$(Get-Clipboard -Raw)'"
