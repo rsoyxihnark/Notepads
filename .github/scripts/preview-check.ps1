@@ -2,7 +2,7 @@ param([Parameter(Mandatory)][string]$Setup)
 
 $ErrorActionPreference = 'Stop'
 
-Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -137,27 +137,37 @@ public static class Desktop
 }
 '@
 
-function Get-FocusedElement {
-    try {
-        $element = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
-        "$($element.ClassName)/$($element.ControlType.ProgrammaticName)/$($element.AutomationId)/$($element.Name)"
-    }
-    catch {
-        "unknown: $($_.Exception.Message)"
-    }
+$script:pictures = [ordered]@{}
+$script:failures = @()
+
+function Get-Picture([int]$left, [int]$top, [int]$width, [int]$height) {
+    $picture = New-Object System.Drawing.Bitmap $width, $height
+    $graphics = [System.Drawing.Graphics]::FromImage($picture)
+    $graphics.CopyFromScreen($left, $top, 0, 0, $picture.Size)
+    $graphics.Dispose()
+    $picture
 }
 
 function Save-Picture([string]$name) {
-    $bounds = New-Object Desktop+Bounds
-    [Desktop]::GetWindowRect($script:window, [ref]$bounds) | Out-Null
-    $picture = New-Object System.Drawing.Bitmap 700, 330
-    $graphics = [System.Drawing.Graphics]::FromImage($picture)
-    $graphics.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $picture.Size)
     $stream = New-Object System.IO.MemoryStream
-    $picture.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
-    $foreground = [Desktop]::GetForegroundWindow() -eq $script:window
-    Write-Output "STEP $name foreground=$foreground focus=$(Get-FocusedElement)"
-    Write-Output "PICTURE $name $([Convert]::ToBase64String($stream.ToArray()))"
+    (Get-Picture 40 40 700 330).Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+    $script:pictures[$name] = [Convert]::ToBase64String($stream.ToArray())
+}
+
+function Get-Color([int]$x, [int]$y) {
+    (Get-Picture $x $y 1 1).GetPixel(0, 0).ToArgb()
+}
+
+function Copy-Selection {
+    Set-Clipboard 'nothing'
+    [Desktop]::Key(0x43, 0x11, 1)
+    $text = Get-Clipboard -Raw
+    if ($text) { $text } else { '' }
+}
+
+function Confirm-That([string]$what, [bool]$isTrue, [string]$details) {
+    Write-Output "$(if ($isTrue) { 'PASS' } else { 'FAIL' }) $what ($details)"
+    if (-not $isTrue) { $script:failures += $what }
 }
 
 Write-Output "Session $((Get-Process -Id $PID).SessionId), Windows $([Environment]::OSVersion.Version)"
@@ -186,27 +196,39 @@ Start-Sleep 6
 [Desktop]::MoveWindow($script:window, 40, 40, 860, 620, $true) | Out-Null
 [Desktop]::SetForegroundWindow($script:window) | Out-Null
 Start-Sleep 2
-Save-Picture 'open'
 
-$right = 0x27; $control = 0x11
-$x = 40; $y = 40
+$right = 0x27; $shift = 0x10; $alt = 0x12
+$line = 'The first paragraph has enough words in it to drag across.'
 
-[Desktop]::Hold($x + 60, $y + 137, $x + 260, $y + 137); Save-Picture 'preview-held'
-[Desktop]::Release(); Save-Picture 'preview-released'
-Set-Clipboard 'nothing'
-[Desktop]::Key(0x43, $control, 1); Write-Output "STEP preview-copied '$(Get-Clipboard -Raw)'"
+[Desktop]::Click(140, 280, 1)
+$plain = Get-Color 200 158
+[Desktop]::Drag(100, 167, 300, 167); Save-Picture 'preview-dragged'
+$selected = Get-Color 200 158
+$copied = Copy-Selection
+Confirm-That 'Dragging selects text in the Markdown preview' ($selected -ne $plain) "colors $plain and $selected"
+Confirm-That 'Ctrl+C copies it' ($copied.Length -gt 5 -and $line.Contains($copied)) "copied '$copied'"
+
 [Desktop]::Key($right, 0, 1); Save-Picture 'preview-right'
+$cleared = Get-Color 200 158
+Confirm-That 'An arrow key clears it' ($cleared -eq $plain) "colors $plain and $cleared"
+
+[Desktop]::Key($right, $shift, 3); Save-Picture 'preview-shift-right'
+$next = Copy-Selection
+Confirm-That 'The text cursor goes on from its end' ($line.Contains($copied + $next) -and $next.Length -eq 3) "copied '$next'"
 
 $file = Join-Path $env:PUBLIC 'compare.txt'
 Set-Content -Path $file -Value "First line of the text file`nSecond line of the text file`nThird line of the text file`n" -NoNewline
 Write-Output "Opened compare.txt in process $([Desktop]::OpenFile("$family!App", $file))"
 Start-Sleep 4
-[Desktop]::Click($x + 300, $y + 300, 1)
-[Desktop]::Key(0x41, 0, 3); Save-Picture 'compare-typed'
-[Desktop]::Key(0x44, 0x12, 1)
+[Desktop]::Click(340, 340, 1)
+[Desktop]::Key(0x41, 0, 3)
+[Desktop]::Key(0x44, $alt, 1)
 Start-Sleep 2
-Save-Picture 'compare-open'
-[Desktop]::Hold($x + 90, $y + 137, $x + 230, $y + 137); Save-Picture 'compare-held'
-[Desktop]::Release(); Save-Picture 'compare-released'
-Set-Clipboard 'nothing'
-[Desktop]::Key(0x43, $control, 1); Write-Output "STEP compare-copied '$(Get-Clipboard -Raw)'"
+[Desktop]::Drag(130, 196, 270, 196); Save-Picture 'compare-dragged'
+$copied = Copy-Selection
+Confirm-That 'Ctrl+C copies text dragged over in Preview text changes' ($copied.Length -gt 5 -and 'First line of the text file'.Contains($copied)) "copied '$copied'"
+
+if ($script:failures.Count -gt 0) {
+    foreach ($name in $script:pictures.Keys) { Write-Output "PICTURE $name $($script:pictures[$name])" }
+    throw "Failed: $($script:failures -join ', ')"
+}
