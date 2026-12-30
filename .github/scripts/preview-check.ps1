@@ -25,7 +25,7 @@ public static class Desktop
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool repaint);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Bounds bounds);
-    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
     [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
@@ -72,6 +72,17 @@ public static class Desktop
             Thread.Sleep(25);
         }
         Thread.Sleep(200);
+    }
+
+    public static void Move(int x, int y)
+    {
+        SetCursorPos(x - 3, y);
+        for (var i = 0; i < 3; i++)
+        {
+            Thread.Sleep(50);
+            mouse_event(1, 1, 0, 0, UIntPtr.Zero);
+        }
+        Thread.Sleep(1000);
     }
 
     public static void Click(int x, int y, int count)
@@ -245,11 +256,9 @@ Set-Content -Path $file -Value 'This tab gets closed.' -NoNewline
 Write-Output "Opened close.txt in process $([Desktop]::OpenFile("$family!App", $file))"
 Start-Sleep 4
 $tab = Get-SelectedTab
-[Desktop]::SetCursorPos(500, 500) | Out-Null
-Start-Sleep 1
+[Desktop]::Move(500, 500)
 Save-Picture 'tab' 34
-[Desktop]::SetCursorPos($tab.Right - 18, 57) | Out-Null
-Start-Sleep 1
+[Desktop]::Move($tab.Right - 18, 57)
 Save-Picture 'tab-hover' 34
 $button = Get-Picture ($tab.Right - 36) 44 36 28
 $pixels = foreach ($x in 0..35) { foreach ($y in 0..27) { $button.GetPixel($x, $y) } }
@@ -262,9 +271,9 @@ Start-Sleep 1
 $next = Get-SelectedTab
 Confirm-That 'Clicking the corner next to the X closes the tab' ($next.Left -ne $tab.Left) "selected tab at $($tab.Left), then at $($next.Left)"
 
-foreach ($name in 'tab', 'tab-hover') { Write-Output "PICTURE $name $($script:pictures[$name])" }
-
 if ($script:failures.Count -gt 0) {
     foreach ($name in $script:pictures.Keys) { Write-Output "PICTURE $name $($script:pictures[$name])" }
     throw "Failed: $($script:failures -join ', ')"
 }
+
+foreach ($name in 'tab', 'tab-hover') { Write-Output "PICTURE $name $($script:pictures[$name])" }

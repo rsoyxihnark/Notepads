@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.12
 
 - The X that closes a tab is bigger, and clicking anywhere at the right end of the tab now closes it
 - Fixed the X that closes a tab turning black under the mouse in the dark theme, it now shows white on your accent color
