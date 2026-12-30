@@ -92,6 +92,34 @@ public static class Desktop
         Thread.Sleep(200);
     }
 
+    [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
+    class ActivationManager { }
+
+    [ComImport, Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IActivationManager
+    {
+        void ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string app, [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint process);
+        void ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string app, IntPtr items, [MarshalAs(UnmanagedType.LPWStr)] string verb, out uint process);
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    static extern void SHCreateItemFromParsingName(string path, IntPtr context, ref Guid id, out IntPtr item);
+
+    [DllImport("shell32.dll", PreserveSig = false)]
+    static extern void SHCreateShellItemArrayFromShellItem(IntPtr item, ref Guid id, out IntPtr items);
+
+    public static uint OpenFile(string app, string path)
+    {
+        var itemId = new Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE");
+        var itemsId = new Guid("B63EA76D-1F85-456F-A19C-48159EFA858B");
+        IntPtr item, items;
+        uint process;
+        SHCreateItemFromParsingName(path, IntPtr.Zero, ref itemId, out item);
+        SHCreateShellItemArrayFromShellItem(item, ref itemsId, out items);
+        ((IActivationManager)new ActivationManager()).ActivateForFile(app, items, "open", out process);
+        return process;
+    }
+
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
     static int Width { get { return GetSystemMetrics(0); } }
     static int Height { get { return GetSystemMetrics(1); } }
@@ -131,7 +159,8 @@ $file = Join-Path $env:PUBLIC 'arrows.md'
 Set-Content -Path $file -Value $text -NoNewline
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 2
-Start-Process (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\Notepads.exe') -ArgumentList "`"$file`""
+$family = (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'rsoyxihnark.Notepads_*').Name
+Write-Output "Opened $family in process $([Desktop]::OpenFile("$family!App", $file))"
 
 $script:window = [IntPtr]::Zero
 foreach ($attempt in 1..60) {
@@ -166,4 +195,8 @@ $x = 40; $y = 40
 [Desktop]::Key(0x41, $control, 1); Save-Picture 'all'
 [Desktop]::Key($up, 0, 1); Save-Picture 'all-up'
 
-Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages\rsoyxihnark.Notepads_*\LocalState') -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "LOG $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
+Start-Sleep 11
+Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages\$family\LocalState\Logs") -File | ForEach-Object {
+    Write-Output "LOG $($_.Name)"
+    Get-Content $_.FullName -Tail 60
+}
