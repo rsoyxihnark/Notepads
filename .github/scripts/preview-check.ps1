@@ -2,7 +2,7 @@ param([Parameter(Mandatory)][string]$Setup)
 
 $ErrorActionPreference = 'Stop'
 
-Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -98,6 +98,16 @@ public static class Desktop
 }
 '@
 
+function Get-FocusedElement {
+    try {
+        $element = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
+        "$($element.ClassName)/$($element.ControlType.ProgrammaticName)/$($element.AutomationId)/$($element.Name)"
+    }
+    catch {
+        "unknown: $($_.Exception.Message)"
+    }
+}
+
 function Save-Picture([string]$name) {
     $bounds = New-Object Desktop+Bounds
     [Desktop]::GetWindowRect($script:window, [ref]$bounds) | Out-Null
@@ -107,14 +117,14 @@ function Save-Picture([string]$name) {
     $stream = New-Object System.IO.MemoryStream
     $picture.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
     $foreground = [Desktop]::GetForegroundWindow() -eq $script:window
-    Write-Output "PICTURE $name foreground=$foreground $([Convert]::ToBase64String($stream.ToArray()))"
+    Write-Output "STEP $name foreground=$foreground focus=$(Get-FocusedElement)"
+    Write-Output "PICTURE $name $([Convert]::ToBase64String($stream.ToArray()))"
 }
 
 Write-Output "Session $((Get-Process -Id $PID).SessionId), Windows $([Environment]::OSVersion.Version)"
 $process = Start-Process $Setup -PassThru
 if (-not $process.WaitForExit(300000)) { [Desktop]::List(); throw 'Notepads Setup did not finish.' }
 Write-Output "Setup exit code $($process.ExitCode)"
-Get-AppxPackage rsoyxihnark.Notepads | Format-List PackageFullName, Status
 
 $text = "# Arrow keys`n`nThe first paragraph has enough words in it to drag across.`n`nThe second paragraph also has enough words in it.`n`n- One item in a list`n- Another item in a list`n`nThe last paragraph ends the file here.`n"
 $file = Join-Path $env:PUBLIC 'arrows.md'
