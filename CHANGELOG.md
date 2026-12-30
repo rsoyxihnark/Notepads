@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.3
+
+- Fixed Notepads Setup taking minutes when Notepads was still running in the background during an update
+- Notepads Setup now closes open Notepads windows first, so Notepads can ask you to save unsaved text before the update
+
 ## 2.6.2
 
 - Fixed files opened from the command line showing an empty Untitled.txt when Windows doesn't let Notepads read them

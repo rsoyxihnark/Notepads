@@ -96,6 +96,7 @@ namespace Notepads.Setup
                 var certificate = new X509Certificate2(ReadResource("Notepads.cer"));
 
                 AddCertificate(certificate);
+                RunningNotepads.Close(PackageName);
 
                 var manager = new PackageManager();
 
@@ -135,6 +136,8 @@ namespace Notepads.Setup
         private static async Task UninstallAsync()
         {
             var manager = new PackageManager();
+
+            RunningNotepads.Close(PackageName);
 
             foreach (var package in manager.FindPackagesForUser(string.Empty, PackageName, Publisher).ToList())
             {
