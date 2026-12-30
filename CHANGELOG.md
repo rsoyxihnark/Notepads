@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.6
+
+- Fixed blocks of the selection color staying on other text in the Markdown preview after the selection changed
+
 ## 2.6.5
 
 - Fixed the dark, jagged line around the edges of the Preview on and Preview off button, with or without the mouse over it

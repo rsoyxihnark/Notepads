@@ -5,6 +5,7 @@
     using Notepads.Services;
     using Windows.ApplicationModel.DataTransfer;
     using Windows.Foundation;
+    using Windows.Graphics.Display;
     using Windows.System;
     using Windows.UI;
     using Windows.UI.Core;
@@ -24,7 +25,8 @@
         private readonly MarkdownTextBlock _markdownTextBlock;
         private readonly Canvas _canvas;
         private readonly Rectangle _caret = new Rectangle { Width = CaretWidth, Visibility = Visibility.Collapsed };
-        private readonly Windows.UI.Xaml.Shapes.Path _selection = new Windows.UI.Xaml.Shapes.Path();
+        private readonly Canvas _selection = new Canvas();
+        private readonly SolidColorBrush _selectionBrush = new SolidColorBrush();
         private readonly DispatcherTimer _blinkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(530) };
         private readonly List<ScrollViewer> _frames = new List<ScrollViewer>();
 
@@ -337,22 +339,34 @@
 
             var top = _scrollViewer.VerticalOffset - _scrollViewer.ViewportHeight;
             var bottom = _scrollViewer.VerticalOffset + (_scrollViewer.ViewportHeight * 2);
-            var geometry = new GeometryGroup();
-
-            foreach (var rect in CaretNavigator.GetSelectionRects(_map, Math.Min(_anchor, _position), Math.Max(_anchor, _position), top, bottom))
-            {
-                geometry.Children.Add(new RectangleGeometry { Rect = rect });
-            }
-
+            var rects = CaretNavigator.GetSelectionRects(_map, Math.Min(_anchor, _position), Math.Max(_anchor, _position), top, bottom);
+            var scale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;
             var accentColor = ThemeSettingsService.AppAccentColor;
-            _selection.Fill = new SolidColorBrush(Color.FromArgb(SelectionOpacity, accentColor.R, accentColor.G, accentColor.B));
-            _selection.Data = geometry;
-            _selection.Visibility = Visibility.Visible;
+            _selectionBrush.Color = Color.FromArgb(SelectionOpacity, accentColor.R, accentColor.G, accentColor.B);
+
+            while (_selection.Children.Count > rects.Count) _selection.Children.RemoveAt(_selection.Children.Count - 1);
+            while (_selection.Children.Count < rects.Count) _selection.Children.Add(new Rectangle { Fill = _selectionBrush });
+
+            for (var i = 0; i < rects.Count; i++)
+            {
+                var rectangle = (Rectangle)_selection.Children[i];
+                var left = RoundToPixel(rects[i].X, scale);
+                var rectTop = RoundToPixel(rects[i].Y, scale);
+                rectangle.Width = RoundToPixel(rects[i].X + rects[i].Width, scale) - left;
+                rectangle.Height = RoundToPixel(rects[i].Y + rects[i].Height, scale) - rectTop;
+                Canvas.SetLeft(rectangle, left);
+                Canvas.SetTop(rectangle, rectTop);
+            }
+        }
+
+        private static double RoundToPixel(double value, double scale)
+        {
+            return Math.Round(value * scale) / scale;
         }
 
         private void HideSelection()
         {
-            _selection.Visibility = Visibility.Collapsed;
+            _selection.Children.Clear();
         }
 
         private static Rect? Clip(Rect rect, Rect bounds)

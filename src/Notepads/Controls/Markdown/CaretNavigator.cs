@@ -7,6 +7,7 @@
     public static class CaretNavigator
     {
         private const double SameLineTolerance = 4;
+        private const double TouchingTolerance = 0.5;
 
         public static int GetFirstPosition(ICaretLayout layout)
         {
@@ -286,7 +287,7 @@
             return rects;
         }
 
-        private static void AddSelectionRects(ICaretLayout layout, int from, int to, double top, double bottom, ICollection<Rect> rects)
+        private static void AddSelectionRects(ICaretLayout layout, int from, int to, double top, double bottom, IList<Rect> rects)
         {
             var first = layout.GetCaretRect(from, false);
             var last = layout.GetCaretRect(to, true);
@@ -295,7 +296,7 @@
 
             if (IsSameLine(first.Y, last.Y))
             {
-                if (last.X > first.X) rects.Add(new Rect(first.X, Math.Min(first.Y, last.Y), last.X - first.X, Math.Max(first.Height, last.Height)));
+                if (last.X > first.X) AddOrExtendRect(rects, new Rect(first.X, Math.Min(first.Y, last.Y), last.X - first.X, Math.Max(first.Height, last.Height)));
                 return;
             }
 
@@ -304,6 +305,27 @@
             var middle = (from + to) / 2;
             AddSelectionRects(layout, from, middle, top, bottom, rects);
             AddSelectionRects(layout, middle, to, top, bottom, rects);
+        }
+
+        private static void AddOrExtendRect(IList<Rect> rects, Rect rect)
+        {
+            if (rects.Count > 0)
+            {
+                var last = rects[rects.Count - 1];
+
+                if (IsTouching(last.Y, rect.Y) && IsTouching(last.Height, rect.Height) && IsTouching(last.X + last.Width, rect.X))
+                {
+                    rects[rects.Count - 1] = new Rect(last.X, last.Y, Math.Max(rect.X + rect.Width - last.X, last.Width), last.Height);
+                    return;
+                }
+            }
+
+            rects.Add(rect);
+        }
+
+        private static bool IsTouching(double first, double second)
+        {
+            return Math.Abs(first - second) <= TouchingTolerance;
         }
 
         private static int GetNearestInLine(ICaretLayout layout, int position, double x)
