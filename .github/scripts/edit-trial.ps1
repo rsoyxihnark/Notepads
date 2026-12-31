@@ -18,7 +18,7 @@ function Show-EditKeys {
         $item = Get-Item $key
         foreach ($name in $item.GetValueNames()) { Write-Output "  KEY $(Split-Path $key -Leaf) '$name' = $($item.GetValue($name))" }
     }
-    Get-AppxPackage rsoyxihnark.Notepads | ForEach-Object { Write-Output "  PACKAGE $($_.PackageFullName) $($_.Status)" }
+    Write-Output "  PACKAGE $(powershell -NoProfile -Command '(Get-AppxPackage rsoyxihnark.Notepads).PackageFullName')"
 }
 
 function Show-Windows([string]$what) {
@@ -34,16 +34,16 @@ function Show-Windows([string]$what) {
     }
 }
 
-function Test-Edit([string]$what, [string]$name = 'Absolutism Script - Copy.bat', [string]$in = $folder, [switch]$Missing) {
+function Test-Edit([string]$what, [string]$name = 'Absolutism Script - Copy.bat', [string]$in = $folder, [switch]$Missing, [string]$verb = 'edit') {
     $path = Join-Path $in $name
     Set-Content -Path $path -Value '@echo off' -Force
     $remove = if ($Missing) { "Remove-Item -LiteralPath '$path' -Force;" } else { '' }
-    $code = "`$item = (New-Object -ComObject Shell.Application).NameSpace('$in').ParseName('$name'); $remove `$item.InvokeVerb('edit'); Start-Sleep 8"
+    $code = "`$item = (New-Object -ComObject Shell.Application).NameSpace('$in').ParseName('$name'); $remove `$item.InvokeVerb('$verb'); Start-Sleep 8"
     $child = Start-Process powershell -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))) -WindowStyle Hidden -PassThru
     Start-Sleep 7
     Show-Windows $what
     if (-not $child.HasExited) { $child.Kill() }
-    try { Start-Process -FilePath $path -Verb edit; Write-Output "RESULT $what`: ShellExecute worked" }
+    try { Start-Process -FilePath $path -Verb $verb; Write-Output "RESULT $what`: ShellExecute worked" }
     catch { Write-Output "RESULT $what`: ShellExecute said $($_.Exception.Message)" }
     Start-Sleep 1
 }
@@ -57,6 +57,7 @@ switch ($Case) {
     'missing' {
         Install-Notepads '2.6.13'
         Test-Edit 'file removed before Edit' -Missing
+        Test-Edit 'file removed before double-click' -Missing -verb open
         $hidden = Join-Path $folder 'Hidden'
         New-Item -ItemType Directory -Force $hidden | Out-Null
         (Get-Item $hidden).Attributes = 'Hidden, Directory'
@@ -70,7 +71,7 @@ switch ($Case) {
     }
     'removed' {
         Install-Notepads '2.6.13'
-        Get-AppxPackage rsoyxihnark.Notepads | Remove-AppxPackage; Show-EditKeys
+        powershell -NoProfile -Command 'Get-AppxPackage rsoyxihnark.Notepads | Remove-AppxPackage'; Show-EditKeys
         Test-Edit 'Notepads removed in Windows Settings'
         Install-Notepads '2.6.13'; Show-EditKeys
         Test-Edit 'installed again after that' 'Third Script - Copy.bat'
