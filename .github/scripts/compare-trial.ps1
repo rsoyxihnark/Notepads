@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Setup)
+param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Cases)
 
 $ErrorActionPreference = 'Stop'
 
@@ -253,53 +253,77 @@ function Show-Focus([string]$when) {
 
 function Test-IsComparing { @(Find-Named 'Next change').Count -gt 0 }
 
-function Test-IsTabOpen([string]$side) { @(Find-Named "$side$($script:round).txt").Count -gt 0 }
+function Get-TabName([string]$side) { "$side$($script:round)$($script:kind)" }
 
-function Open-Comparison([bool]$withKeyboard) {
+function Test-IsTabOpen([string]$side) { @(Find-Named (Get-TabName $side)).Count -gt 0 }
+
+function Push-Tab([string]$side) {
+    $box = @(Find-Named (Get-TabName $side)).Current.BoundingRectangle | Sort-Object Y | Select-Object -First 1
+    [Desktop]::Click([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2), 1)
+    Start-Sleep 1
+}
+
+function Open-Tabs([string]$kind = '.txt') {
     $script:round++
+    $script:kind = $kind
     foreach ($side in 'left', 'right') {
-        $file = Join-Path $env:PUBLIC "$side$($script:round).txt"
+        $file = Join-Path $env:PUBLIC (Get-TabName $side)
         Set-Content -Path $file -Value "First line`nA $side line`nThird line`nFourth line`nAnother $side line`nLast line`n" -NoNewline
         [Desktop]::OpenFile("$family!App", $file) | Out-Null
-        Start-Sleep 3
+        Start-Sleep 2
     }
+}
+
+function Open-Comparison([string]$kind = '.txt') {
+    Open-Tabs $kind
     Push-Named 'Compare Files'
+    Push-Named 'Compare'
     Start-Sleep 1
-    if ($withKeyboard) { [Desktop]::Key(0x0D, 0, 1) } else { Push-Named 'Compare' }
-    Start-Sleep 2
 }
 
 function Test-Close([string]$what) {
     $wasComparing = Test-IsComparing
     Show-Focus 'before Ctrl+W'
+    Save-Picture "$what-before" 580
     [Desktop]::Key(0x57, $control, 1)
     Start-Sleep 2
     $isComparing = Test-IsComparing
     $isOpen = Test-IsTabOpen 'right'
-    Save-Picture $what 580
-    Write-Output "$(if ($wasComparing -and -not $isOpen) { 'PASS' } else { 'FAIL' }) $what (comparing $wasComparing then $isComparing, tab still open $isOpen)"
-    if ($isComparing) { [Desktop]::Key($escape, 0, 1); Start-Sleep 1 }
+    $isAsking = @(Find-Named "Don't Save").Count -gt 0
+    Save-Picture "$what-after" 580
+    Write-Output "$(if ($wasComparing -and ($isAsking -or -not $isOpen)) { 'PASS' } else { 'FAIL' }) $what (comparing $wasComparing then $isComparing, tab still open $isOpen, asking to save $isAsking)"
+    if ($isAsking) { Push-Named "Don't Save" }
+    elseif ($isComparing) { [Desktop]::Key($escape, 0, 1); Start-Sleep 1 }
     foreach ($attempt in 1..3) {
         if (-not (Test-IsTabOpen 'left') -and -not (Test-IsTabOpen 'right')) { break }
         [Desktop]::Click(400, 400, 1)
         [Desktop]::Key(0x57, $control, 1)
         Start-Sleep 1
+        if (@(Find-Named "Don't Save").Count -gt 0) { Push-Named "Don't Save" }
     }
 }
 
-Open-Comparison $false; Test-Close 'mouse'
-Open-Comparison $true; Test-Close 'keyboard'
-Open-Comparison $false; [Desktop]::Click(200, 210, 1); Test-Close 'row-clicked'
-Open-Comparison $false; [Desktop]::Drag(130, 196, 270, 196); Test-Close 'row-dragged'
-Open-Comparison $false; Push-Named 'Next change'; Test-Close 'next-change'
-Open-Comparison $false; Push-Named 'Copy'; Test-Close 'copy'
-Open-Comparison $false; Push-Named 'Change 1 of 2'; Test-Close 'bar-clicked'
-Open-Comparison $false; [Desktop]::Click(400, 500, 1); Test-Close 'empty-clicked'
-Open-Comparison $false; [Desktop]::Click(890, 400, 1); Test-Close 'strip-clicked'
+$steps = @{
+    'row-clicked' = { Open-Comparison; [Desktop]::Click(200, 210, 1) }
+    'changed-row-clicked' = { Open-Comparison; [Desktop]::Click(120, 178, 1) }
+    'row-dragged' = { Open-Comparison; [Desktop]::Drag(130, 196, 270, 196) }
+    'next-change' = { Open-Comparison; Push-Named 'Next change' }
+    'copy' = { Open-Comparison; Push-Named 'Copy' }
+    'bar-clicked' = { Open-Comparison; Push-Named 'Change 1 of 2' }
+    'bottom-clicked' = { Open-Comparison; [Desktop]::Click(120, 610, 1) }
+    'empty-clicked' = { Open-Comparison; [Desktop]::Click(400, 500, 1) }
+    'strip-clicked' = { Open-Comparison; [Desktop]::Click(890, 400, 1) }
+    'merge' = { Open-Comparison; Push-Named 'Merge change' }
+    'toolbar-clicked' = { Open-Comparison; [Desktop]::Click(700, 89, 1) }
+    'keyboard-switched' = { Open-Comparison; [Desktop]::Key(0x09, $control, 1); Start-Sleep 1; Push-Tab 'right' }
+    'tab-clicked' = { Open-Comparison; Push-Tab 'left'; Push-Tab 'right' }
+    'own-tab-clicked' = { Open-Comparison; Push-Tab 'right' }
+    'markdown' = { Open-Comparison '.md' }
+    'markdown-clicked' = { Open-Tabs '.md'; [Desktop]::Click(140, 167, 1); Push-Named 'Compare Files'; Push-Named 'Compare'; Start-Sleep 1 }
+    'left-window' = { Open-Comparison; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; (New-Object -ComObject Shell.Application).UndoMinimizeAll(); Start-Sleep 1; [Desktop]::SetForegroundWindow($script:window) | Out-Null; Start-Sleep 1 }
+    'text-changes' = { Open-Tabs; [Desktop]::Click(340, 340, 1); [Desktop]::Key(0x41, 0, 3); [Desktop]::Key(0x44, $alt, 1); Start-Sleep 1 }
+}
 
-Open-Comparison $false
-[Desktop]::Key($escape, 0, 1); Start-Sleep 1
-Push-Named 'Compare Files'; Push-Named 'Compare'; Start-Sleep 1
-Test-Close 'second-time'
+foreach ($case in $Cases -split ' ') { . $steps[$case]; Test-Close $case }
 
 foreach ($name in $script:pictures.Keys) { Write-Output "PICTURE $name $($script:pictures[$name])" }
