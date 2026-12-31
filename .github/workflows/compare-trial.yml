@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - .github/workflows/compare-trial.yml
-      - .github/scripts/compare-trial.ps1
+      - .github/scripts/preview-check.ps1
   workflow_dispatch:
 
 permissions:
@@ -16,16 +16,6 @@ jobs:
   check:
     runs-on: windows-2022
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        cases:
-          - row-clicked changed-row-clicked row-dragged
-          - next-change copy bar-clicked
-          - bottom-clicked empty-clicked strip-clicked
-          - merge toolbar-clicked own-tab-clicked
-          - keyboard-switched tab-clicked left-window
-          - markdown markdown-clicked text-changes
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -36,6 +26,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release download --pattern 'Notepads-Setup-*.exe' --dir setup
 
-      - name: Close a tab from Compare Files with Ctrl+W
+      - name: Try the check on the released Notepads
         shell: pwsh
-        run: .github/scripts/compare-trial.ps1 -Setup (Get-ChildItem setup -Filter *.exe).FullName -Cases '${{ matrix.cases }}'
+        run: .github/scripts/preview-check.ps1 -Setup (Get-ChildItem setup -Filter *.exe).FullName

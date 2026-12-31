@@ -2,7 +2,7 @@ param([Parameter(Mandatory)][string]$Setup)
 
 $ErrorActionPreference = 'Stop'
 
-Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -99,6 +99,16 @@ public static class Desktop
         Thread.Sleep(300);
     }
 
+    public static void RightClick(int x, int y)
+    {
+        SetCursorPos(x, y);
+        Thread.Sleep(700);
+        mouse_event(8, 0, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(30);
+        mouse_event(16, 0, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(1000);
+    }
+
     public static void Key(byte key, byte modifier, int count)
     {
         if (modifier != 0) keybd_event(modifier, (byte)MapVirtualKey(modifier, 0), 0, UIntPtr.Zero);
@@ -178,6 +188,24 @@ function Get-SelectedTab {
     $accent = @(0..699 | Where-Object { Test-IsAccent $row.GetPixel($_, 0) })
     if ($accent.Count -eq 0) { throw 'No selected tab was found.' }
     [pscustomobject]@{ Left = 40 + $accent[0]; Right = 41 + $accent[-1] }
+}
+
+function Find-Named([string]$name) {
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($script:window)
+    $condition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name
+    $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition) | Where-Object { -not $_.Current.IsOffscreen }
+}
+
+function Test-IsShown([string]$name) {
+    @(Find-Named $name).Count -gt 0
+}
+
+function Push-Named([string]$name) {
+    $found = @(Find-Named $name)
+    if ($found.Count -eq 0) { throw "'$name' was not found." }
+    $box = $found[0].Current.BoundingRectangle
+    [Desktop]::Click([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2), 1)
+    Start-Sleep 1
 }
 
 function Copy-Selection {
@@ -270,6 +298,55 @@ Confirm-That 'The X of a tab stands out under the mouse' ($plate -gt 350 -and $c
 Start-Sleep 1
 $next = Get-SelectedTab
 Confirm-That 'Clicking the corner next to the X closes the tab' ($next.Left -ne $tab.Left) "selected tab at $($tab.Left), then at $($next.Left)"
+
+foreach ($side in 'left', 'right') {
+    $file = Join-Path $env:PUBLIC "$side.txt"
+    Set-Content -Path $file -Value "First line`nA $side line`nLast line`n" -NoNewline
+    Write-Output "Opened $side.txt in process $([Desktop]::OpenFile("$family!App", $file))"
+    Start-Sleep 3
+}
+Push-Named 'Compare Files'
+Push-Named 'Compare'
+Start-Sleep 1
+
+[Desktop]::RightClick(200, 196); Save-Picture 'compare-menu' 620
+Confirm-That 'Right-click in Compare Files opens its menu' (Test-IsShown 'Select All') 'looked for Select All'
+[Desktop]::Click(400, 500, 1)
+
+Push-Named 'Unix (LF)'; Save-Picture 'status-bar-menu' 620
+Confirm-That 'Clicking the line ending in the status bar opens its menu' (Test-IsShown 'Macintosh (CR)') 'looked for Macintosh (CR)'
+[Desktop]::Click(400, 500, 1)
+
+$words = @(Find-Named 'Words: 7')[0].Current.BoundingRectangle
+$places = [ordered]@{
+    'next to a file name' = { [Desktop]::Click(220, 125, 1) }
+    'next to Next change' = { [Desktop]::Click(600, 165, 1) }
+    'below the text' = { [Desktop]::Click(400, 500, 1) }
+    'next to Merge change' = { [Desktop]::Click(120, 610, 1) }
+    'in the toolbar' = { [Desktop]::Click(700, 89, 1) }
+    'in the status bar' = { [Desktop]::Click($words.X + 10, $words.Y + $words.Height / 2, 1) }
+    'with the right button' = { [Desktop]::RightClick(600, 165) }
+}
+foreach ($place in $places.Keys) {
+    [Desktop]::Drag(130, 196, 220, 196)
+    & $places[$place]
+    $copied = Copy-Selection
+    Confirm-That "Ctrl+C works in Compare Files after clicking $place" ($copied.Length -gt 3 -and 'First line'.Contains($copied)) "copied '$copied'"
+}
+
+[Desktop]::Click(600, 165, 1)
+[Desktop]::Key(0x57, 0x11, 1)
+Start-Sleep 1; Save-Picture 'compare-closed' 620
+Confirm-That 'Ctrl+W closes the tab in Compare Files after clicking an empty spot' (-not (Test-IsShown 'right.txt')) 'looked for right.txt'
+if (Test-IsShown 'Next change') { [Desktop]::Key(0x1B, 0, 1); Start-Sleep 1 }
+
+foreach ($place in 'in the toolbar', 'in the status bar') {
+    [Desktop]::Click(400, 400, 1)
+    [Desktop]::Key(0x41, 0x11, 1)
+    & $places[$place]
+    $copied = Copy-Selection
+    Confirm-That "Ctrl+C works in the editor after clicking $place" ($copied.StartsWith('First line')) "copied $($copied.Length) characters"
+}
 
 if ($script:failures.Count -gt 0) {
     foreach ($name in $script:pictures.Keys) { Write-Output "PICTURE $name $($script:pictures[$name])" }
