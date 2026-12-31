@@ -126,6 +126,12 @@
             RootSplitView.PaneOpening += delegate { SettingsFrame.Navigate(typeof(SettingsPage), null, new SuppressNavigationTransitionInfo()); };
             RootSplitView.PaneClosed += delegate { NotepadsCore.FocusOnSelectedTextEditor(); };
             NewSetButton.Click += delegate { NotepadsCore.OpenNewTextEditor(_defaultNewFileName); };
+            RootGrid.PointerPressed += KeepFocusOnPointerPressed;
+        }
+
+        private void KeepFocusOnPointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            if (!RootSplitView.IsPaneOpen) e.Handled = true;
         }
 
         private void InitializeKeyboardShortcuts()

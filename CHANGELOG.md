@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.13
+
+- Fixed Ctrl+W not closing the tab in Compare Files after clicking an empty spot, such as the space below the text
+- Fixed keyboard shortcuts doing nothing after clicking an empty spot in Compare Files, Preview text changes, the toolbar or the status bar
+
 ## 2.6.12
 
 - The X that closes a tab is bigger, and clicking anywhere at the right end of the tab now closes it
