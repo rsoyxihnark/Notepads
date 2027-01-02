@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.14
+
+- Fixed Ctrl+F doing nothing in the Markdown preview; it now finds, highlights and scrolls to the match
+- Fixed .md files not showing the Notepads icon or Notepads in the Open with list
+
 ## 2.6.13
 
 - Fixed Ctrl+W not closing the tab in Compare Files after clicking an empty spot, such as the space below the text
