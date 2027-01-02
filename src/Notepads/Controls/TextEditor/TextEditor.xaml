@@ -44,51 +44,6 @@
                 <textEditor:TextEditorCore x:Name="TextEditorCore" 
                                            Style="{StaticResource TextEditorCore}"
                                            Padding="6 , 6, 14, 14"/>
-                <controls:InAppNotification x:Name="FindAndReplacePlaceholder"
-                                            x:Load="false"
-                                            Padding="0"
-                                            Margin="0"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Top"
-                                            Style="{StaticResource FindAndReplacePlaceholder}"
-                                            ShowDismissButton="True"
-                                            AnimationDuration="0:0:0.050"
-                                            VerticalOffset="10"
-                                            HorizontalOffset="-22"
-                                            FontWeight="Light"
-                                            BorderThickness="1"
-                                            Closed="FindAndReplacePlaceholder_Closed">
-                    <controls:InAppNotification.Content>
-                        <findAndReplace:FindAndReplaceControl x:Name="FindAndReplaceControl" 
-                                                              Width="340"
-                                                              OnDismissKeyDown="FindAndReplaceControl_OnDismissKeyDown"
-                                                              OnToggleReplaceModeButtonClicked="FindAndReplaceControl_OnToggleReplaceModeButtonClicked"
-                                                              OnFindReplaceControlKeyDown="TextEditorCore_OnKeyDown"
-                                                              OnFindAndReplaceButtonClicked="FindAndReplaceControl_OnFindAndReplaceButtonClicked"/>
-                    </controls:InAppNotification.Content>
-                </controls:InAppNotification>
-                <controls:InAppNotification x:Name="GoToPlaceholder"
-                                            x:Load="false"
-                                            Padding="0"
-                                            Margin="0"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Top"
-                                            Style="{StaticResource FindAndReplacePlaceholder}"
-                                            ShowDismissButton="True"
-                                            AnimationDuration="0:0:0.050"
-                                            VerticalOffset="0"
-                                            HorizontalOffset="-22"
-                                            FontWeight="Light"
-                                            BorderThickness="1"
-                                            Closed="GoToPlaceholder_Closed">
-                    <controls:InAppNotification.Content>
-                        <goTo:GoToControl x:Name="GoToControl"
-                                          Width="260"
-                                          OnDismissKeyDown="GoToControl_OnDismissKeyDown"
-                                          OnGoToControlKeyDown="TextEditorCore_OnKeyDown"
-                                          OnGoToButtonClicked="GoToControl_OnGoToButtonClicked"/>
-                    </controls:InAppNotification.Content>
-                </controls:InAppNotification>
             </Grid>
             <ContentPresenter x:Name="SplitPanel" 
                               x:Load="False"
@@ -96,6 +51,53 @@
                               Padding="0"
                               Background="{ThemeResource SplitViewBackgroundThemeBrush}"
                               AutomationProperties.AccessibilityView="Raw"/>
+            <controls:InAppNotification x:Name="FindAndReplacePlaceholder"
+                                        x:Load="false"
+                                        Canvas.ZIndex="101"
+                                        Padding="0"
+                                        Margin="0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Style="{StaticResource FindAndReplacePlaceholder}"
+                                        ShowDismissButton="True"
+                                        AnimationDuration="0:0:0.050"
+                                        VerticalOffset="10"
+                                        HorizontalOffset="-22"
+                                        FontWeight="Light"
+                                        BorderThickness="1"
+                                        Closed="FindAndReplacePlaceholder_Closed">
+                <controls:InAppNotification.Content>
+                    <findAndReplace:FindAndReplaceControl x:Name="FindAndReplaceControl"
+                                                          Width="340"
+                                                          OnDismissKeyDown="FindAndReplaceControl_OnDismissKeyDown"
+                                                          OnToggleReplaceModeButtonClicked="FindAndReplaceControl_OnToggleReplaceModeButtonClicked"
+                                                          OnFindReplaceControlKeyDown="TextEditorCore_OnKeyDown"
+                                                          OnFindAndReplaceButtonClicked="FindAndReplaceControl_OnFindAndReplaceButtonClicked"/>
+                </controls:InAppNotification.Content>
+            </controls:InAppNotification>
+            <controls:InAppNotification x:Name="GoToPlaceholder"
+                                        x:Load="false"
+                                        Canvas.ZIndex="101"
+                                        Padding="0"
+                                        Margin="0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Style="{StaticResource FindAndReplacePlaceholder}"
+                                        ShowDismissButton="True"
+                                        AnimationDuration="0:0:0.050"
+                                        VerticalOffset="0"
+                                        HorizontalOffset="-22"
+                                        FontWeight="Light"
+                                        BorderThickness="1"
+                                        Closed="GoToPlaceholder_Closed">
+                <controls:InAppNotification.Content>
+                    <goTo:GoToControl x:Name="GoToControl"
+                                      Width="260"
+                                      OnDismissKeyDown="GoToControl_OnDismissKeyDown"
+                                      OnGoToControlKeyDown="TextEditorCore_OnKeyDown"
+                                      OnGoToButtonClicked="GoToControl_OnGoToButtonClicked"/>
+                </controls:InAppNotification.Content>
+            </controls:InAppNotification>
         </Grid>
         <diffViewer:SideBySideDiffViewer x:Name="SideBySideDiffViewer"
                                          x:Load="False"

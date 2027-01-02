@@ -645,6 +645,8 @@
 
         private void OpenSplitView(IContentPreviewExtension extension)
         {
+            HideFindAndReplaceControl();
+            HideGoToControl();
             SplitPanel.Content = extension;
             SplitPanel.Visibility = Visibility.Visible;
             if (EditorPanel != null) EditorPanel.Visibility = Visibility.Collapsed;
@@ -656,6 +658,8 @@
 
         private void CloseSplitView()
         {
+            HideFindAndReplaceControl();
+            HideGoToControl();
             SplitPanel.Visibility = Visibility.Collapsed;
             if (EditorPanel != null) EditorPanel.Visibility = Visibility.Visible;
             _isContentPreviewPanelOpened = false;
@@ -953,19 +957,31 @@
 
         private void OnEscapeKeyDown()
         {
-            if (_isContentPreviewPanelOpened)
-            {
-                _contentPreviewExtension.IsExtensionEnabled = false;
-                CloseSplitView();
-            }
-            else if (FindAndReplacePlaceholder != null && FindAndReplacePlaceholder.Visibility == Visibility.Visible)
+            if (FindAndReplacePlaceholder != null && FindAndReplacePlaceholder.Visibility == Visibility.Visible)
             {
                 HideFindAndReplaceControl();
-                TextEditorCore.Focus(FocusState.Programmatic);
+                FocusActiveEditorOrPreview();
             }
             else if (GoToPlaceholder != null && GoToPlaceholder.Visibility == Visibility.Visible)
             {
                 HideGoToControl();
+                TextEditorCore.Focus(FocusState.Programmatic);
+            }
+            else if (_isContentPreviewPanelOpened)
+            {
+                _contentPreviewExtension.IsExtensionEnabled = false;
+                CloseSplitView();
+            }
+        }
+
+        private void FocusActiveEditorOrPreview()
+        {
+            if (_isContentPreviewPanelOpened)
+            {
+                _contentPreviewExtension?.Focus();
+            }
+            else
+            {
                 TextEditorCore.Focus(FocusState.Programmatic);
             }
         }
@@ -1067,9 +1083,14 @@
 
         public void ShowFindAndReplaceControl(bool showReplaceBar)
         {
-            if (!TextEditorCore.IsEnabled || Mode != TextEditorMode.Editing || _isContentPreviewPanelOpened)
+            if (!TextEditorCore.IsEnabled || Mode != TextEditorMode.Editing)
             {
                 return;
+            }
+
+            if (_isContentPreviewPanelOpened)
+            {
+                showReplaceBar = false;
             }
 
             GoToPlaceholder?.Dismiss();
@@ -1083,6 +1104,7 @@
 
             if (findAndReplace == null) return;
 
+            findAndReplace.SetReplaceAvailable(!_isContentPreviewPanelOpened);
             FindAndReplacePlaceholder.Height = findAndReplace.GetHeight(showReplaceBar);
             findAndReplace.ShowReplaceBar(showReplaceBar);
 
@@ -1091,7 +1113,11 @@
                 FindAndReplacePlaceholder.Show();
             }
 
-            findAndReplace.Focus(TextEditorCore.GetSearchString(), FindAndReplaceMode.FindOnly);
+            var searchString = _isContentPreviewPanelOpened
+                ? _contentPreviewExtension?.GetSearchString()
+                : TextEditorCore.GetSearchString();
+
+            findAndReplace.Focus(searchString ?? string.Empty, FindAndReplaceMode.FindOnly);
         }
 
         public void HideFindAndReplaceControl()
@@ -1101,7 +1127,15 @@
 
         private async void FindAndReplaceControl_OnFindAndReplaceButtonClicked(object sender, FindAndReplaceEventArgs e)
         {
-            TextEditorCore.Focus(FocusState.Programmatic);
+            if (_isContentPreviewPanelOpened)
+            {
+                _contentPreviewExtension?.Focus();
+            }
+            else
+            {
+                TextEditorCore.Focus(FocusState.Programmatic);
+            }
+
             InitiateFindAndReplace(e, out bool found);
 
             if (!(sender is Button))
@@ -1110,7 +1144,7 @@
                 {
                     await Task.Delay(10);
                 }
-                FindAndReplaceControl.Focus(string.Empty, e.FindAndReplaceMode);
+                FindAndReplaceControl.Focus(string.Empty, _isContentPreviewPanelOpened ? FindAndReplaceMode.FindOnly : e.FindAndReplaceMode);
             }
         }
 
@@ -1125,36 +1159,48 @@
             if (FindAndReplacePlaceholder?.Visibility == Visibility.Visible)
                 _lastSearchContext = findAndReplaceEventArgs.SearchContext;
 
-            switch (findAndReplaceEventArgs.FindAndReplaceMode)
+            if (_isContentPreviewPanelOpened)
             {
-                case FindAndReplaceMode.FindOnly:
-                    found = findAndReplaceEventArgs.SearchDirection == SearchDirection.Next
-                        ? TextEditorCore.TryFindNextAndSelect(
-                            findAndReplaceEventArgs.SearchContext,
-                            stopAtEof: false,
-                            out regexError)
-                        : TextEditorCore.TryFindPreviousAndSelect(
-                            findAndReplaceEventArgs.SearchContext,
-                            stopAtBof: false,
-                            out regexError);
-                    break;
-                case FindAndReplaceMode.Replace:
-                    found = findAndReplaceEventArgs.SearchDirection == SearchDirection.Next
-                        ? TextEditorCore.TryFindNextAndReplace(
+                if (findAndReplaceEventArgs.FindAndReplaceMode != FindAndReplaceMode.FindOnly) return;
+
+                found = _contentPreviewExtension != null && _contentPreviewExtension.TryFindAndSelect(
+                    findAndReplaceEventArgs.SearchContext,
+                    findAndReplaceEventArgs.SearchDirection,
+                    out regexError);
+            }
+            else
+            {
+                switch (findAndReplaceEventArgs.FindAndReplaceMode)
+                {
+                    case FindAndReplaceMode.FindOnly:
+                        found = findAndReplaceEventArgs.SearchDirection == SearchDirection.Next
+                            ? TextEditorCore.TryFindNextAndSelect(
+                                findAndReplaceEventArgs.SearchContext,
+                                stopAtEof: false,
+                                out regexError)
+                            : TextEditorCore.TryFindPreviousAndSelect(
+                                findAndReplaceEventArgs.SearchContext,
+                                stopAtBof: false,
+                                out regexError);
+                        break;
+                    case FindAndReplaceMode.Replace:
+                        found = findAndReplaceEventArgs.SearchDirection == SearchDirection.Next
+                            ? TextEditorCore.TryFindNextAndReplace(
+                                findAndReplaceEventArgs.SearchContext,
+                                findAndReplaceEventArgs.ReplaceText,
+                                out regexError)
+                            : TextEditorCore.TryFindPreviousAndReplace(
+                                findAndReplaceEventArgs.SearchContext,
+                                findAndReplaceEventArgs.ReplaceText,
+                                out regexError);
+                        break;
+                    case FindAndReplaceMode.ReplaceAll:
+                        found = TextEditorCore.TryFindAndReplaceAll(
                             findAndReplaceEventArgs.SearchContext,
                             findAndReplaceEventArgs.ReplaceText,
-                            out regexError)
-                        : TextEditorCore.TryFindPreviousAndReplace(
-                            findAndReplaceEventArgs.SearchContext,
-                            findAndReplaceEventArgs.ReplaceText,
                             out regexError);
-                    break;
-                case FindAndReplaceMode.ReplaceAll:
-                    found = TextEditorCore.TryFindAndReplaceAll(
-                        findAndReplaceEventArgs.SearchContext,
-                        findAndReplaceEventArgs.ReplaceText,
-                        out regexError);
-                    break;
+                        break;
+                }
             }
 
             if (!found)
@@ -1178,7 +1224,7 @@
         private void FindAndReplaceControl_OnDismissKeyDown(object sender, RoutedEventArgs e)
         {
             FindAndReplacePlaceholder?.Dismiss();
-            TextEditorCore.Focus(FocusState.Programmatic);
+            FocusActiveEditorOrPreview();
         }
 
         public void ShowGoToControl()

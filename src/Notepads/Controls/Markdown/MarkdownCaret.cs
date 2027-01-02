@@ -2,6 +2,9 @@
 {
     using System;
     using System.Collections.Generic;
+    using System.Text.RegularExpressions;
+    using Notepads.Controls.FindAndReplace;
+    using Notepads.Extensions;
     using Notepads.Services;
     using Windows.ApplicationModel.DataTransfer;
     using Windows.Foundation;
@@ -116,6 +119,132 @@
                 default:
                     return false;
             }
+        }
+
+        public string GetSearchString()
+        {
+            if (!EnsureMap()) return string.Empty;
+
+            var text = _map.Text;
+            var start = Math.Min(_anchor, _position);
+            var end = Math.Max(_anchor, _position);
+            var searchString = end > start ? text.Substring(start, end - start).Trim() : string.Empty;
+
+            if (searchString.IndexOf('\n') >= 0 || searchString.IndexOf('\r') >= 0) return string.Empty;
+
+            if (string.IsNullOrEmpty(searchString) && start < text.Length)
+            {
+                var startIndex = start;
+                var endIndex = start;
+
+                for (; startIndex >= 0; startIndex--)
+                {
+                    if (!char.IsLetterOrDigit(text[startIndex])) break;
+                }
+
+                for (; endIndex < text.Length; endIndex++)
+                {
+                    if (!char.IsLetterOrDigit(text[endIndex])) break;
+                }
+
+                if (startIndex != endIndex) return text.Substring(startIndex + 1, endIndex - startIndex - 1);
+            }
+
+            return searchString;
+        }
+
+        public bool TryFindAndSelect(SearchContext searchContext, SearchDirection direction, out bool regexError)
+        {
+            regexError = false;
+
+            if (searchContext == null || string.IsNullOrEmpty(searchContext.SearchText) || !EnsureMap()) return false;
+
+            var text = _map.Text;
+            if (string.IsNullOrEmpty(text)) return false;
+
+            var index = -1;
+            var length = 0;
+
+            if (searchContext.UseRegex)
+            {
+                try
+                {
+                    var options = RegexOptions.Multiline | (searchContext.MatchCase ? RegexOptions.None : RegexOptions.IgnoreCase);
+                    Match match;
+
+                    if (direction == SearchDirection.Next)
+                    {
+                        var regex = new Regex(searchContext.SearchText, options);
+                        match = regex.Match(text, Math.Max(_anchor, _position));
+                        if (!match.Success) match = regex.Match(text, 0);
+                    }
+                    else
+                    {
+                        var regex = new Regex(searchContext.SearchText, options | RegexOptions.RightToLeft);
+                        match = regex.Match(text, Math.Min(_anchor, _position));
+                        if (!match.Success) match = regex.Match(text, text.Length);
+                    }
+
+                    if (match.Success)
+                    {
+                        index = match.Index;
+                        length = match.Length;
+                    }
+                }
+                catch (Exception)
+                {
+                    regexError = true;
+                    return false;
+                }
+            }
+            else
+            {
+                var comparison = searchContext.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+                if (direction == SearchDirection.Next)
+                {
+                    var start = Math.Min(Math.Max(_anchor, _position), text.Length);
+                    index = searchContext.MatchWholeWord
+                        ? text.IndexOfWholeWord(searchContext.SearchText, start, comparison)
+                        : text.IndexOf(searchContext.SearchText, start, comparison);
+
+                    if (index == -1)
+                    {
+                        index = searchContext.MatchWholeWord
+                            ? text.IndexOfWholeWord(searchContext.SearchText, 0, comparison)
+                            : text.IndexOf(searchContext.SearchText, 0, comparison);
+                    }
+                }
+                else
+                {
+                    var start = Math.Min(_anchor, _position) - 1;
+                    if (start < 0 || start >= text.Length) start = text.Length - 1;
+
+                    index = searchContext.MatchWholeWord
+                        ? text.LastIndexOfWholeWord(searchContext.SearchText, start, comparison)
+                        : text.LastIndexOf(searchContext.SearchText, start, comparison);
+
+                    if (index == -1)
+                    {
+                        index = searchContext.MatchWholeWord
+                            ? text.LastIndexOfWholeWord(searchContext.SearchText, text.Length - 1, comparison)
+                            : text.LastIndexOf(searchContext.SearchText, text.Length - 1, comparison);
+                    }
+                }
+
+                length = searchContext.SearchText.Length;
+            }
+
+            if (index == -1)
+            {
+                var end = Math.Max(_anchor, _position);
+                Select(end, end);
+                return false;
+            }
+
+            Select(index, index + length);
+            ScrollToCaret();
+            return true;
         }
 
         public bool HasSelection => _anchor != _position;

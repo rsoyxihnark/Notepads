@@ -1,6 +1,7 @@
 ﻿namespace Notepads.Controls.Markdown
 {
     using Controls;
+    using Controls.FindAndReplace;
     using Extensions;
     using Microsoft.Toolkit.Uwp.UI;
     using Services;
@@ -270,6 +271,16 @@
         public void Focus()
         {
             MarkdownScrollViewer.Focus(FocusState.Programmatic);
+        }
+
+        public string GetSearchString()
+        {
+            return _caret.GetSearchString();
+        }
+
+        public bool TryFindAndSelect(SearchContext searchContext, SearchDirection direction, out bool regexError)
+        {
+            return _caret.TryFindAndSelect(searchContext, direction, out regexError);
         }
 
         private void UpdateText()

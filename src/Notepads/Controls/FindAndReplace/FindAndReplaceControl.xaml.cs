@@ -127,6 +127,16 @@
             }
         }
 
+        public void SetReplaceAvailable(bool isAvailable)
+        {
+            ToggleReplaceModeButtonGrid.Visibility = isAvailable ? Visibility.Visible : Visibility.Collapsed;
+
+            if (!isAvailable)
+            {
+                ShowReplaceBar(false);
+            }
+        }
+
         private void DismissButton_OnClick(object sender, RoutedEventArgs e)
         {
             OnDismissKeyDown?.Invoke(sender, e);

@@ -30,6 +30,7 @@ namespace Notepads.Setup
         private static readonly TimeSpan FileClassPollingInterval = TimeSpan.FromMilliseconds(250);
 
         private static readonly string[] EditHandlerClasses = { "batfile", "cmdfile", "txtfile" };
+        private static readonly string[] MarkdownExtensions = { ".md", ".markdown", ".mkd", ".mdwn", ".mdown", ".markdn", ".mdtxt", ".workbook" };
         private static readonly string[] FileActivationValues = { "ActivatableClassId", PackageIdValue, ContractIdValue, "DesiredInitialViewState" };
 
         private static string Version => Application.ProductVersion;
@@ -106,6 +107,7 @@ namespace Notepads.Setup
 
                 AllowFileAccess(package.Id.FamilyName);
                 RegisterEditHandler(package.Id.FullName);
+                RegisterMarkdownDefaultAssociation(package.Id.FullName);
                 RemoveCertificates(certificate.Thumbprint);
             }
             finally
@@ -129,6 +131,9 @@ namespace Notepads.Setup
 
             RunningNotepads.Close(PackageName);
 
+            UnregisterEditHandler();
+            UnregisterMarkdownDefaultAssociation();
+
             foreach (var package in manager.FindPackagesForUser(string.Empty, PackageName, Publisher).ToList())
             {
                 var familyName = package.Id.FamilyName;
@@ -136,7 +141,6 @@ namespace Notepads.Setup
                 Registry.CurrentUser.DeleteSubKeyTree(ConsentStoreKey + @"\" + familyName, false);
             }
 
-            UnregisterEditHandler();
             RemoveCertificates(null);
         }
 
@@ -261,21 +265,42 @@ namespace Notepads.Setup
         {
             UnregisterEditHandler();
 
+            var markdownProgId = WaitForMarkdownProgId(packageFullName);
+
             using (var openKey = WaitForFileClass(packageFullName))
-            using (var openCommandKey = openKey?.OpenSubKey("command"))
             {
                 foreach (var fileClass in EditHandlerClasses)
                 {
-                    using (var editKey = Registry.CurrentUser.CreateSubKey($@"{ClassesKey}\{fileClass}\shell\edit"))
-                    using (var commandKey = editKey.CreateSubKey("command"))
-                    {
-                        if (openCommandKey == null)
-                        {
-                            commandKey.SetValue(string.Empty, "\"" + AliasPath + "\" \"%1\"", RegistryValueKind.String);
-                            continue;
-                        }
+                    WriteEditHandler(fileClass, openKey);
+                }
 
-                        CopyValues(openKey, editKey, FileActivationValues);
+                if (markdownProgId != null)
+                {
+                    using (var markdownOpenKey = Registry.CurrentUser.OpenSubKey($@"{ClassesKey}\{markdownProgId}\Shell\open"))
+                    {
+                        WriteEditHandler(markdownProgId, markdownOpenKey ?? openKey);
+                    }
+                }
+            }
+        }
+
+        private static void WriteEditHandler(string fileClass, RegistryKey openKey)
+        {
+            using (var editKey = Registry.CurrentUser.CreateSubKey($@"{ClassesKey}\{fileClass}\shell\edit"))
+            using (var commandKey = editKey.CreateSubKey("command"))
+            {
+                if (openKey == null)
+                {
+                    commandKey.SetValue(string.Empty, "\"" + AliasPath + "\" \"%1\"", RegistryValueKind.String);
+                    return;
+                }
+
+                using (var openCommandKey = openKey.OpenSubKey("command"))
+                {
+                    CopyValues(openKey, editKey, FileActivationValues);
+
+                    if (openCommandKey != null)
+                    {
                         CopyValues(openCommandKey, commandKey, openCommandKey.GetValueNames());
                     }
                 }
@@ -317,6 +342,112 @@ namespace Notepads.Setup
             return null;
         }
 
+        private static string WaitForMarkdownProgId(string packageFullName)
+        {
+            var stopwatch = Stopwatch.StartNew();
+
+            while (true)
+            {
+                var progId = FindMarkdownProgId(packageFullName);
+                if (progId != null || stopwatch.Elapsed > FileClassTimeout) return progId;
+                Thread.Sleep(FileClassPollingInterval);
+            }
+        }
+
+        private static string FindMarkdownProgId(string packageFullName)
+        {
+            using (var classes = Registry.CurrentUser.OpenSubKey(ClassesKey))
+            {
+                if (classes == null) return null;
+
+                using (var openWithProgids = classes.OpenSubKey(@".md\OpenWithProgids"))
+                {
+                    if (openWithProgids != null)
+                    {
+                        foreach (var name in openWithProgids.GetValueNames())
+                        {
+                            if (!name.StartsWith("AppX", StringComparison.OrdinalIgnoreCase)) continue;
+                            if (IsFileClassOfPackage(classes, name, packageFullName, requireMarkdownIcon: false)) return name;
+                        }
+                    }
+                }
+
+                foreach (var name in classes.GetSubKeyNames().Where(name => name.StartsWith("AppX", StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (IsFileClassOfPackage(classes, name, packageFullName, requireMarkdownIcon: true)) return name;
+                }
+            }
+
+            return null;
+        }
+
+        private static bool IsFileClassOfPackage(RegistryKey classes, string name, string packageFullName, bool requireMarkdownIcon)
+        {
+            using (var openKey = classes.OpenSubKey(name + @"\Shell\open"))
+            {
+                if (!string.Equals(openKey?.GetValue(PackageIdValue) as string, packageFullName, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(openKey.GetValue(ContractIdValue) as string, FileContract, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+
+            if (!requireMarkdownIcon) return true;
+
+            using (var iconKey = classes.OpenSubKey(name + @"\DefaultIcon"))
+            {
+                if (!(iconKey?.GetValue(string.Empty) is string icon)) return false;
+
+                return icon.IndexOf("FileIcons/md.png", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                       icon.IndexOf("FileIcons\\md.png", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+        }
+
+        private static void RegisterMarkdownDefaultAssociation(string packageFullName)
+        {
+            var progId = WaitForMarkdownProgId(packageFullName);
+            if (progId == null) return;
+
+            foreach (var extension in MarkdownExtensions)
+            {
+                using (var userChoice = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{extension}\UserChoice"))
+                {
+                    if (!string.IsNullOrEmpty(userChoice?.GetValue("ProgId") as string)) continue;
+                }
+
+                using (var extensionKey = Registry.CurrentUser.CreateSubKey($@"{ClassesKey}\{extension}"))
+                {
+                    extensionKey?.SetValue(string.Empty, progId, RegistryValueKind.String);
+                }
+            }
+        }
+
+        private static void UnregisterMarkdownDefaultAssociation()
+        {
+            foreach (var extension in MarkdownExtensions)
+            {
+                using (var extensionKey = Registry.CurrentUser.OpenSubKey($@"{ClassesKey}\{extension}", true))
+                {
+                    if (extensionKey == null) continue;
+
+                    if (!(extensionKey.GetValue(string.Empty) is string progId) ||
+                        !progId.StartsWith("AppX", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    using (var openKey = Registry.CurrentUser.OpenSubKey($@"{ClassesKey}\{progId}\Shell\open"))
+                    {
+                        if (openKey?.GetValue(PackageIdValue) is string packageId &&
+                            packageId.StartsWith(PackageName + "_", StringComparison.OrdinalIgnoreCase))
+                        {
+                            extensionKey.DeleteValue(string.Empty, false);
+                        }
+                    }
+                }
+            }
+        }
+
         private static void CopyValues(RegistryKey source, RegistryKey target, IEnumerable<string> names)
         {
             foreach (var name in names)
@@ -330,24 +461,39 @@ namespace Notepads.Setup
         {
             foreach (var fileClass in EditHandlerClasses)
             {
-                var editKey = $@"{ClassesKey}\{fileClass}\shell\edit";
+                RemoveEditHandler(fileClass);
+            }
 
-                using (var edit = Registry.CurrentUser.OpenSubKey(editKey, true))
+            using (var classes = Registry.CurrentUser.OpenSubKey(ClassesKey))
+            {
+                if (classes == null) return;
+
+                foreach (var name in classes.GetSubKeyNames().Where(name => name.StartsWith("AppX", StringComparison.OrdinalIgnoreCase)))
                 {
-                    if (edit == null || !IsNotepadsEditKey(edit)) continue;
+                    RemoveEditHandler(name);
+                }
+            }
+        }
 
-                    edit.DeleteSubKeyTree("command", false);
+        private static void RemoveEditHandler(string fileClass)
+        {
+            var editKey = $@"{ClassesKey}\{fileClass}\shell\edit";
 
-                    foreach (var name in FileActivationValues)
-                    {
-                        edit.DeleteValue(name, false);
-                    }
+            using (var edit = Registry.CurrentUser.OpenSubKey(editKey, true))
+            {
+                if (edit == null || !IsNotepadsEditKey(edit)) return;
 
-                    if (edit.SubKeyCount > 0 || edit.ValueCount > 0) continue;
+                edit.DeleteSubKeyTree("command", false);
+
+                foreach (var name in FileActivationValues)
+                {
+                    edit.DeleteValue(name, false);
                 }
 
-                Registry.CurrentUser.DeleteSubKey(editKey, false);
+                if (edit.SubKeyCount > 0 || edit.ValueCount > 0) return;
             }
+
+            Registry.CurrentUser.DeleteSubKey(editKey, false);
         }
 
         private static bool IsNotepadsEditKey(RegistryKey edit)

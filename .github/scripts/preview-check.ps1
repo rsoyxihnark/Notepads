@@ -158,6 +158,24 @@ public static class Desktop
 }
 '@
 
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class AssocCheck
+{
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+    static extern int AssocQueryString(int flags, int str, string assoc, string extra, System.Text.StringBuilder outBuf, ref uint outLen);
+
+    public static string Query(int str, string assoc)
+    {
+        uint length = 1024;
+        var buffer = new System.Text.StringBuilder(1024);
+        return AssocQueryString(0, str, assoc, null, buffer, ref length) == 0 ? buffer.ToString() : string.Empty;
+    }
+}
+'@
+
 $script:pictures = [ordered]@{}
 $script:failures = @()
 
@@ -226,6 +244,11 @@ $process = Start-Process $Setup -PassThru
 if (-not $process.WaitForExit(300000)) { [Desktop]::List(); throw 'Notepads Setup did not finish.' }
 Write-Output "Setup exit code $($process.ExitCode)"
 
+$mdAppName = [AssocCheck]::Query(4, '.md')
+$mdIcon = [AssocCheck]::Query(15, '.md')
+Confirm-That '.md files show Notepads in Open with' ($mdAppName -eq 'Notepads') "app '$mdAppName'"
+Confirm-That '.md files show the Notepads Markdown icon' ($mdIcon -like '*/FileIcons/md.png*') "icon '$mdIcon'"
+
 $text = "# Arrow keys`n`nThe first paragraph has enough words in it to drag across.`n`nThe second paragraph also has enough words in it.`n`n- One item in a list`n- Another item in a list`n`nThe last paragraph ends the file here.`n"
 $file = Join-Path $env:PUBLIC 'arrows.md'
 Set-Content -Path $file -Value $text -NoNewline
@@ -266,6 +289,23 @@ Confirm-That 'An arrow key clears it' ($cleared -eq $plain) "colors $plain and $
 [Desktop]::Key($right, $shift, 3); Save-Picture 'preview-shift-right'
 $next = Copy-Selection
 Confirm-That 'The text cursor goes on from its end' ($line.Contains($copied + $next) -and $next.Length -eq 3) "copied '$next'"
+
+$file = Join-Path $env:PUBLIC 'find.md'
+Set-Content -Path $file -Value "# Find test`n`nFirst line with needle here.`n`nSecond line without it.`n`nThird line with needle again.`n" -NoNewline
+Write-Output "Opened find.md in process $([Desktop]::OpenFile("$family!App", $file))"
+Start-Sleep 4
+[Desktop]::Click(140, 280, 1)
+Set-Clipboard 'without'
+[Desktop]::Key(0x46, 0x11, 1)
+Start-Sleep 1
+[Desktop]::Key(0x56, 0x11, 1)
+Start-Sleep 1
+[Desktop]::Key(0x0D, 0, 1)
+Start-Sleep 1
+[Desktop]::Key(0x1B, 0, 1)
+Start-Sleep 1
+$found = Copy-Selection
+Confirm-That 'Ctrl+F finds and selects text in the Markdown preview' ($found -eq 'without') "copied '$found'"
 
 $file = Join-Path $env:PUBLIC 'compare.txt'
 Set-Content -Path $file -Value "First line of the text file`nSecond line of the text file`nThird line of the text file`n" -NoNewline
