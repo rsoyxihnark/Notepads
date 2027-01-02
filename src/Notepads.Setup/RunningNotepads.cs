@@ -32,7 +32,11 @@ namespace Notepads.Setup
 
             var windows = GetAppWindows(familyNamePrefix);
 
-            if (windows.Count == 0) return;
+            if (windows.Count == 0)
+            {
+                EndProcesses(GetProcessIds(familyNamePrefix));
+                return;
+            }
 
             foreach (var window in windows)
             {
