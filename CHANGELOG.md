@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.15
+
+- Fixed Notepads Setup waiting about 30 seconds on updates when a leftover Notepads process was still running in the background
+
 ## 2.6.14
 
 - Fixed Ctrl+F doing nothing in the Markdown preview; it now finds, highlights and scrolls to the match
